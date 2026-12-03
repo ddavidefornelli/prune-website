@@ -9,13 +9,13 @@
   "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "/prune-touch-icon.png",
+      "src": "/prune-mark-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/prune-icon.png",
+      "src": "/prune-mark-icon.png",
       "sizes": "64x64",
       "type": "image/png",
       "purpose": "any"

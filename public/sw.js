@@ -29,8 +29,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: typeof data.body === "string" ? data.body.slice(0, 240) : "",
-      icon: "/prune-icon.png",
-      badge: "/prune-icon.png",
+      icon: "/prune-mark-icon.png",
+      badge: "/prune-mark-icon.png",
       tag: typeof data.tag === "string" ? data.tag : "prune",
       renotify: true,
       data: { url: safeUrl(data.url) },

@@ -111,9 +111,31 @@ a {
   border: 0;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--text);
   font-weight: 650;
   letter-spacing: -0.03em;
+}
+.wordmark-mark {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.wordmark-cut,
+.wordmark-stem {
+  fill: none;
+  stroke-linecap: round;
+}
+/* The cut is the page showing through. */
+.wordmark-cut {
+  stroke: var(--bg);
+  stroke-width: 3.2;
+}
+.wordmark-stem {
+  stroke: currentColor;
+  stroke-width: 4.5;
 }
 .error {
   margin: 0;

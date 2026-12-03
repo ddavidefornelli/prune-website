@@ -1,5 +1,6 @@
 // Renders the icons from scripts/brand/prune-mark.svg. index.html links
-// prune-icon.png and prune-touch-icon.png; favicon.png and apple-touch-icon.png
+// prune-mark-icon.png and prune-mark-touch-icon.png (named for the
+// black-and-white prune of 3 December 2026); favicon.png and apple-touch-icon.png
 // are the same images at the names browsers and iOS look for by themselves.
 // Browsers cache icons by URL for a long time: when the mark changes, rename
 // the linked files (and update index.html and scripts/security-policy.ts). Run: node scripts/render-icons.mjs [outDir]
@@ -10,7 +11,7 @@ const svg = readFileSync(new URL("./brand/prune-mark.svg", import.meta.url), "ut
 const out = process.argv[2] ?? new URL("../public/", import.meta.url).pathname;
 const browser = await chromium.launch();
 const page = await browser.newPage();
-for (const [name, size] of [["prune-icon.png", 64], ["favicon.png", 64], ["prune-touch-icon.png", 180], ["apple-touch-icon.png", 180], ["preview-512.png", 512]]) {
+for (const [name, size] of [["prune-mark-icon.png", 64], ["favicon.png", 64], ["prune-mark-touch-icon.png", 180], ["apple-touch-icon.png", 180], ["preview-512.png", 512]]) {
   if (name === "preview-512.png" && !process.argv[2]) continue;
   await page.setViewportSize({ width: size, height: size });
   // The touch icon is square: iOS rounds the corners itself.

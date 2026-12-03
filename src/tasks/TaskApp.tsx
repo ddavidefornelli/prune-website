@@ -73,7 +73,15 @@ export function TaskApp() {
   return (
     <div class="app has-spaces">
       <aside class="space-sidebar">
-        <span class="wordmark">prune</span>
+        <span class="wordmark">
+          {/* The prune (scripts/brand/prune-mark.svg), in the text colour. */}
+          <svg class="wordmark-mark" viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M50 24C71 24 83 42 81 61C79 80 64 90 48 88C30 86 18 72 19 55C20 37 32 24 50 24Z" />
+            <path class="wordmark-cut" d="M51 30C43 46 43 68 50 84" />
+            <path class="wordmark-stem" d="M50 25C50 18 53 12 59 8" />
+          </svg>
+          prune
+        </span>
         <SpacesHeading onCreate={() => void share.startCreate()} />
         <SpaceList spaces={spaces} />
       </aside>
