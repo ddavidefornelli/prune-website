@@ -34,6 +34,7 @@ export function buildVercel(source = "dist", destination = ".vercel/output"): vo
       // Content-hashed bytes never change: repeat visits load them from cache.
       { src: IMMUTABLE_ASSETS.route, headers: { "Cache-Control": IMMUTABLE_ASSETS.cacheControl }, continue: true },
       { src: DOCUMENT_ROUTES.rewrite, dest: "/index.html" },
+      { src: DOCUMENT_ROUTES.privacy, dest: DOCUMENT_ROUTES.privacyFile },
       { handle: "filesystem" },
     ],
   };

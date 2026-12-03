@@ -12,7 +12,11 @@ export const DOCUMENT_ROUTES = {
   /** Vercel route source for documents that must never be cached: "/", /index.html, /login and /privacy. */
   noStore: "^/(?:index\\.html|login/?|privacy/?)?$",
   /** Vercel route source rewritten to /index.html. */
-  rewrite: "^/(?:login|privacy)/?$",
+  rewrite: "^/login/?$",
+  /** Vercel route source for the terms and privacy page, served as its own static document. */
+  privacy: "^/privacy/?$",
+  /** The privacy page's file: index.html with the notice as static text. */
+  privacyFile: "/privacy.html",
   /** The aliases hosted checks fetch besides "/". */
   aliases: ["/login", "/login/", "/privacy", "/privacy/", "/index.html"],
 } as const;

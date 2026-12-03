@@ -54,6 +54,16 @@ We receive data from you, your interactions with prune, your device's selected t
 
 Avoid entering special-category data (for example health, political or religious information), criminal-offence information, secrets, or other people's personal data into tasks. Only enter information you are entitled to use.
 
+## Google user data
+
+prune uses Google only to let you sign in, and you only sign in to share a list. When you choose "Sign in with Google", Google shares your account's email address, name and profile picture with prune (the basic openid, email and profile permissions). prune does not ask for or access your Gmail, Google Calendar, Google Drive, contacts or any other Google data.
+
+- How we use it: to sign you in and keep you signed in; to show the people in a shared space who is in it (your email address and name); and to send the emails this notice describes (task-start alerts and the come-back reminder) to that email address.
+- How we share it: it is stored with your account in Supabase (our database and authentication provider, section 5) and shown to the members of spaces you join. Brevo receives the email address to deliver those emails (section 5). For an account from before 22 November 2026, optional analytics are linked to its email address only if you accept them (section 3). It is never sent to the AI model, never sold, never used for advertising and never used to train AI models.
+- How long we keep it: until your account is deleted (sections 7 and 8).
+
+prune's use of information received from Google APIs adheres to the Google API Services User Data Policy, including its Limited Use requirements.
+
 ## 3. Why do we process data, and on what legal basis?
 
 - Providing the service you request — GDPR Article 6(1)(b), performance of a contract or steps at your request before entering it: creating and checking this browser's guest id, storing and syncing your list, recording your acceptance of these terms, erasing everything at your request and resolving service requests. Your list and the guest id are necessary for these features; without them, the list stays in this browser only. You choose what you write in a task.

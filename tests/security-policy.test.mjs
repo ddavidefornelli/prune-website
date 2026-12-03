@@ -157,6 +157,7 @@ test("Vercel packages the exact built headers with static files and both login r
     for (const [name, content] of assets) writeFileSync(join(source, name), content);
     const built = hardenHtml(entry, assets, origin);
     writeFileSync(join(source, "index.html"), built.html);
+    writeFileSync(join(source, "privacy.html"), built.html);
     writeFileSync(join(source, "security-headers.json"), JSON.stringify(built.headers));
     buildVercel(source, output);
     const config = JSON.parse(readFileSync(join(output, "config.json"), "utf8"));
@@ -166,8 +167,10 @@ test("Vercel packages the exact built headers with static files and both login r
     assert.ok(new RegExp(rewrite.src).test("/login"));
     assert.ok(new RegExp(rewrite.src).test("/login/"));
     assert.ok(!new RegExp(rewrite.src).test("/login/unexpected"));
-    assert.ok(new RegExp(rewrite.src).test("/privacy"));
-    assert.ok(new RegExp(rewrite.src).test("/privacy/"));
+    const privacy = config.routes.find((route) => route.dest === "/privacy.html");
+    assert.ok(new RegExp(privacy.src).test("/privacy"));
+    assert.ok(new RegExp(privacy.src).test("/privacy/"));
+    assert.ok(!new RegExp(privacy.src).test("/privacy/unexpected"));
     assert.ok(!new RegExp(rewrite.src).test("/download"));
     assert.equal(readFileSync(join(output, "static/index.html"), "utf8"), built.html);
     assert.equal(existsSync(join(output, "static/security-headers.json")), false);

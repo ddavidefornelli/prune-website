@@ -173,7 +173,9 @@ cspTest("modified JavaScript fails integrity verification instead of running", a
   });
   await page.goto("/");
   expect(await page.evaluate(() => "__cspTampered" in globalThis)).toBe(false);
-  await expect(page.locator("#root")).toBeEmpty();
+  // Only the static text from the HTML is left: the app never started.
+  await expect(page.locator("#root > .static-home")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "New task" })).toHaveCount(0);
   expect(requests).toEqual([]);
 });
 

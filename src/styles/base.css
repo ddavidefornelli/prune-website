@@ -222,6 +222,22 @@ a {
 .privacy-policy-content li {
   margin-block: 10px;
 }
+/* The home page's text before the app starts (and without JavaScript) */
+.static-home {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 18vh 24px 40px;
+}
+.static-home h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  line-height: 1.15;
+}
+.static-home a {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
 /* prune.win/privacy: the notice as a page */
 .privacy-page {
   max-width: 42rem;

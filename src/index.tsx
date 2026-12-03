@@ -35,7 +35,9 @@ async function finishGoogleSignIn(): Promise<void> {
   }
 }
 
-void finishGoogleSignIn().finally(() =>
+void finishGoogleSignIn().finally(() => {
+  // The page's static text is for readers without JavaScript; the app replaces it.
+  root.replaceChildren();
   render(
     () => (
       <>
@@ -44,8 +46,8 @@ void finishGoogleSignIn().finally(() =>
       </>
     ),
     root,
-  ),
-);
+  );
+});
 
 // Track production page views only, never auth query strings/fragments or task data.
 if (import.meta.env.PROD && PRODUCTION_ORIGINS.includes(location.origin)) {

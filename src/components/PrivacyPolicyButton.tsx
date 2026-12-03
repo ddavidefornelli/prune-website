@@ -1,54 +1,11 @@
 import { createSignal, createUniqueId, For, Show } from "solid-js";
 import policy from "../../PRIVACY.md?raw";
+import {
+  DRAFT_WARNING,
+  type Policy,
+  parsePolicy,
+} from "../shared/privacy-policy";
 import { Dialog } from "./Dialog";
-
-type PolicyBlock =
-  | { kind: "heading" | "paragraph"; text: string }
-  | { kind: "list"; items: string[] };
-
-interface Policy {
-  blocks: PolicyBlock[];
-  /** Operator details are still to be filled in. */
-  draft: boolean;
-}
-
-/** Deliberately limited Markdown, rendered as text; never interpret raw HTML. */
-function parsePolicy(source: string): Policy {
-  const blocks: PolicyBlock[] = [];
-  let paragraph: string[] = [];
-  let list: string[] | undefined;
-  const flush = () => {
-    if (paragraph.length)
-      blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
-    paragraph = [];
-  };
-  for (const line of source.split(/\r?\n/)) {
-    if (line.startsWith("# ")) continue;
-    if (!line.trim()) {
-      flush();
-      list = undefined;
-    } else if (line.startsWith("## ")) {
-      flush();
-      list = undefined;
-      blocks.push({ kind: "heading", text: line.slice(3) });
-    } else if (line.startsWith("- ")) {
-      flush();
-      if (!list) {
-        list = [];
-        blocks.push({ kind: "list", items: list });
-      }
-      list.push(line.slice(2));
-    } else {
-      list = undefined;
-      paragraph.push(line);
-    }
-  }
-  flush();
-  return {
-    blocks,
-    draft: source.includes("[TO COMPLETE:") || /^Status: Draft\b/m.test(source),
-  };
-}
 
 let parsed: Policy | undefined;
 /**
@@ -62,10 +19,7 @@ function PolicyText() {
   return (
     <>
       <Show when={loadPolicy().draft}>
-        <p class="privacy-template-warning">
-          Draft policy. Operator details and deployed services still require
-          review before public release.
-        </p>
+        <p class="privacy-template-warning">{DRAFT_WARNING}</p>
       </Show>
       <article
         class="privacy-policy-content"

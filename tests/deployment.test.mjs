@@ -24,6 +24,7 @@ function fixture(t) {
   const built = hardenHtml(entry, assets, origin);
   for (const [name, bytes] of assets) writeFileSync(join(source, name), bytes);
   writeFileSync(join(source, "index.html"), built.html);
+  writeFileSync(join(source, "privacy.html"), built.html);
   writeFileSync(join(source, "security-headers.json"), JSON.stringify(built.headers));
   buildVercel(source, destination);
   return { source, destination, built };

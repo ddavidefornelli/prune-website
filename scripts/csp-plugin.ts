@@ -1,9 +1,26 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
+import {
+  HOME_PAGE_HTML,
+  policyPageHtml,
+} from "../src/shared/privacy-policy.ts";
 import { DOCUMENT_ROUTES, hardenHtml } from "./security-policy.ts";
 
 const DOCUMENT = new RegExp(DOCUMENT_ROUTES.noStore);
+const PRIVACY = new RegExp(DOCUMENT_ROUTES.privacy);
+const ROOT = '<div id="root"></div>';
+
+/**
+ * Puts readable text inside the app's root, for visitors and checkers that do
+ * not run JavaScript (Google's app verification reads the raw HTML). The app
+ * clears it when it starts. Scripts and headers stay exactly as hardened.
+ */
+function withStaticText(html: string, text: string): string {
+  if (html.split(ROOT).length !== 2)
+    throw new Error("Production HTML must have exactly one empty app root.");
+  return html.replace(ROOT, () => `<div id="root">${text}</div>`);
+}
 
 export function productionCsp(apiOrigin: string | null): Plugin {
   return {
@@ -38,7 +55,17 @@ export function productionCsp(apiOrigin: string | null): Plugin {
             ? entry.source
             : new TextDecoder().decode(entry.source);
         const hardened = hardenHtml(html, assets, apiOrigin);
-        entry.source = hardened.html;
+        entry.source = withStaticText(hardened.html, HOME_PAGE_HTML);
+        this.emitFile({
+          type: "asset",
+          fileName: DOCUMENT_ROUTES.privacyFile.slice(1),
+          source: withStaticText(
+            hardened.html,
+            policyPageHtml(
+              readFileSync(new URL("../PRIVACY.md", import.meta.url), "utf8"),
+            ),
+          ),
+        });
         this.emitFile({
           type: "asset",
           fileName: "security-headers.json",
@@ -66,8 +93,10 @@ export function productionCsp(apiOrigin: string | null): Plugin {
           "Content-Security-Policy"
         ].replace("; upgrade-insecure-requests", "");
       }
-      const html = readFileSync(
-        resolve(server.config.root, server.config.build.outDir, "index.html"),
+      const outDir = resolve(server.config.root, server.config.build.outDir);
+      const html = readFileSync(resolve(outDir, "index.html"));
+      const privacyHtml = readFileSync(
+        resolve(outDir, DOCUMENT_ROUTES.privacyFile.slice(1)),
       );
       server.middlewares.use((request, response, next) => {
         for (const [name, value] of Object.entries(headers))
@@ -81,7 +110,8 @@ export function productionCsp(apiOrigin: string | null): Plugin {
           // overwrite Cache-Control with no-cache rather than no-store.
           response.setHeader("Cache-Control", "no-store");
           response.setHeader("Content-Type", "text/html; charset=utf-8");
-          response.end(request.method === "HEAD" ? undefined : html);
+          const page = PRIVACY.test(path) ? privacyHtml : html;
+          response.end(request.method === "HEAD" ? undefined : page);
           return;
         }
         next();
