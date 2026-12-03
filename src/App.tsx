@@ -1,4 +1,6 @@
-import { ErrorBoundary, Show } from "solid-js";
+import { ErrorBoundary, Match, Switch } from "solid-js";
+import { ConnectState } from "./agents/connect-state";
+import { ConnectPage } from "./agents/components/ConnectPage";
 import { PRIVACY_PATH, PrivacyPage } from "./components/PrivacyPolicyButton";
 import { Unsubscribe, UnsubscribeRequest } from "./components/Unsubscribe";
 import { TaskApp } from "./tasks/TaskApp";
@@ -16,14 +18,18 @@ export default function App() {
         </p>
       }
     >
-      <Show
-        when={!PRIVACY_PATH.test(location.pathname)}
-        fallback={<PrivacyPage />}
+      <Switch
+        fallback={
+          unsubscribe ? <Unsubscribe request={unsubscribe} /> : <TaskApp />
+        }
       >
-        <Show when={unsubscribe} fallback={<TaskApp />}>
-          {(request) => <Unsubscribe request={request()} />}
-        </Show>
-      </Show>
+        <Match when={PRIVACY_PATH.test(location.pathname)}>
+          <PrivacyPage />
+        </Match>
+        <Match when={ConnectState.path.test(location.pathname)}>
+          <ConnectPage />
+        </Match>
+      </Switch>
     </ErrorBoundary>
   );
 }

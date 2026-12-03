@@ -2,6 +2,7 @@ import { render } from "solid-js/web";
 import { inject } from "@vercel/analytics";
 import { PrivacyPreferences } from "./components/PrivacyPreferences";
 import App from "./App";
+import { ConnectState } from "./agents/connect-state";
 import { AccountClient } from "./cloud/account";
 import { ShareState } from "./tasks/share-state";
 import { browserStorage } from "./tasks/task-storage";
@@ -36,6 +37,8 @@ async function finishGoogleSignIn(): Promise<void> {
 }
 
 void finishGoogleSignIn().finally(() => {
+  // Signed in with Google from an AI app's "Allow" page: back to it.
+  if (ConnectState.resumeAfterSignIn()) return;
   // The page's static text is for readers without JavaScript; the app replaces it.
   root.replaceChildren();
   render(

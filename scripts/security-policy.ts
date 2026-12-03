@@ -10,15 +10,32 @@ import {
 /** Every path that answers with the app's one HTML document. */
 export const DOCUMENT_ROUTES = {
   /** Vercel route source for documents that must never be cached: "/", /index.html, /login and /privacy. */
-  noStore: "^/(?:index\\.html|login/?|privacy/?)?$",
-  /** Vercel route source rewritten to /index.html. */
-  rewrite: "^/login/?$",
+  noStore: "^/(?:index\\.html|login/?|connect/?|privacy/?)?$",
+  /** Vercel route source rewritten to /index.html: sign-in's return and an AI agent's "Allow" page. */
+  rewrite: "^/(?:login|connect)/?$",
   /** Vercel route source for the terms and privacy page, served as its own static document. */
   privacy: "^/privacy/?$",
   /** The privacy page's file: index.html with the notice as static text. */
   privacyFile: "/privacy.html",
   /** The aliases hosted checks fetch besides "/". */
   aliases: ["/login", "/login/", "/privacy", "/privacy/", "/index.html"],
+} as const;
+
+/**
+ * The website's paths for AI agents (MCP and its OAuth), proxied to the
+ * agent-mcp Edge Function so agents add https://www.prune.win/mcp. The only
+ * routes that leave the deployment; the checker allows exactly these.
+ */
+export const AGENT_PROXY = {
+  functionPath: "/functions/v1/agent-mcp",
+  routes: (backend: string): { src: string; dest: string }[] => [
+    { src: "^/mcp/?$", dest: `${backend}${AGENT_PROXY.functionPath}` },
+    {
+      src: "^/\\.well-known/(oauth-protected-resource|oauth-authorization-server|openid-configuration)(/mcp)?/?$",
+      dest: `${backend}${AGENT_PROXY.functionPath}/.well-known/$1$2`,
+    },
+    { src: "^/oauth/(register|token)/?$", dest: `${backend}${AGENT_PROXY.functionPath}/oauth/$1` },
+  ],
 } as const;
 
 /**

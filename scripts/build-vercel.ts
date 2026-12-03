@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DOCUMENT_ROUTES, IMMUTABLE_ASSETS, hardenHtml } from "./security-policy.ts";
+import { AGENT_PROXY, DOCUMENT_ROUTES, IMMUTABLE_ASSETS, hardenHtml } from "./security-policy.ts";
 
 /** Package immutable bytes + their headers together via Vercel Build Output API. */
 export function buildVercel(source = "dist", destination = ".vercel/output"): void {
@@ -35,6 +35,7 @@ export function buildVercel(source = "dist", destination = ".vercel/output"): vo
       { src: IMMUTABLE_ASSETS.route, headers: { "Cache-Control": IMMUTABLE_ASSETS.cacheControl }, continue: true },
       { src: DOCUMENT_ROUTES.rewrite, dest: "/index.html" },
       { src: DOCUMENT_ROUTES.privacy, dest: DOCUMENT_ROUTES.privacyFile },
+      ...AGENT_PROXY.routes(backend),
       { handle: "filesystem" },
     ],
   };

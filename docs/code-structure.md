@@ -39,6 +39,11 @@ src/
     share-state.ts          ShareState: Share (sign in, name the space, copy the link) and joining through a link
     constants.ts, types.ts
   components/               Native dialog, privacy policy, cookie banner, unsubscribe page
+  agents/
+    agent-state.ts          AgentState: the AI agents sheet (connected apps listed and removed; keys made by hand)
+    connect-state.ts        ConnectState: /connect, the "Allow" page an AI app opens (OAuth authorization)
+    components/             AgentSheet (one address, a button or step per app) and ConnectPage
+    constants.ts
   files/
     files-state.ts          FilesState: one space's folders and files, the open folder, uploads and actions
     file-tree.ts            FileTree: the listing read-only (a folder's contents, the trail up, where a folder may move, sizes)
@@ -55,6 +60,7 @@ src/
   styles/                   base.css (tokens, light and dark), app.css, preferences.css
 server/                     Code the Edge Functions and the error relay run (Deno and Vercel Edge)
   reminders/                Come-back email, Brevo, Web Push, the reminder job and unsubscribe
+  agent/                    The agent-mcp function: AgentServer (routes), AgentMcpEndpoint (MCP tools), AgentOAuth (discovery, registration, tokens)
   helper/                   "Do it for me": HelperEndpoint (the task-helper function) and HelperModel (the model calls)
   files/                    FileSweep: removes deleted space files from Storage (hourly, in daily-reminders)
   error-log.ts, error-log-entry.ts, constants.ts

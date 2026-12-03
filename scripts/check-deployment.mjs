@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runProductionChecks } from "./check-production.mjs";
-import { DOCUMENT_ROUTES } from "./security-policy.ts";
+import { AGENT_PROXY, DOCUMENT_ROUTES } from "./security-policy.ts";
 import { hasMarketingTracker } from "./tracking-policy.ts";
 
 const site = "https://deployment.invalid";
@@ -31,11 +31,18 @@ export async function checkDeployment(output = ".vercel/output", onResult = () =
   if (config.version !== 3 || !Array.isArray(config.routes) || Object.keys(config).some((key) => !["version", "routes"].includes(key))) {
     throw new Error("Expected the generated Vercel Build Output v3 route configuration.");
   }
+  // The AI agents' proxy: exactly these external routes, to this build's backend.
+  // The backend is the CSP's; without a CSP (a failure reported below), the one the /mcp route names.
+  const mcpDest = config.routes.find((route) => route.src === AGENT_PROXY.routes("")[0].src)?.dest ?? "";
+  const backend = /(?:^|; )connect-src (https:\/\/[^/\s;]+)\//.exec(config.routes[0]?.headers?.["Content-Security-Policy"] ?? "")?.[1]
+    ?? /^(https:\/\/[^/\s]+)\/functions\/v1\/agent-mcp$/.exec(mcpDest)?.[1];
+  const proxies = backend ? AGENT_PROXY.routes(backend) : [];
+  const proxied = (route) => proxies.some((proxy) => proxy.src === route.src && proxy.dest === route.dest);
   const routes = config.routes.map((route) => {
     if (route.handle === "filesystem" && Object.keys(route).length === 1) return route;
     if (typeof route.src !== "string" || Object.keys(route).some((key) => !["src", "headers", "continue", "dest"].includes(key))
       || (route.continue !== undefined && route.continue !== true)
-      || (route.dest !== undefined && !["/index.html", DOCUMENT_ROUTES.privacyFile].includes(route.dest))
+      || (route.dest !== undefined && !["/index.html", DOCUMENT_ROUTES.privacyFile].includes(route.dest) && !(proxied(route) && Object.keys(route).length === 2))
       || (route.headers !== undefined && (!route.headers || typeof route.headers !== "object" || Array.isArray(route.headers) || Object.values(route.headers).some((value) => typeof value !== "string")))) {
       throw new Error("Unsupported deployment route; review its security semantics before publishing.");
     }
@@ -56,6 +63,7 @@ export async function checkDeployment(output = ".vercel/output", onResult = () =
       if (route.handle === "filesystem") break;
       if (!route.pattern.test(target)) continue;
       for (const [name, value] of Object.entries(route.headers ?? {})) headers.set(name, value);
+      if (proxied(route)) return new Response(null, { status: 502, headers });
       if (route.dest) target = route.dest;
       if (!route.continue) break;
     }

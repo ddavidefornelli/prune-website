@@ -1172,3 +1172,95 @@
   padding-top: 0;
   border-top: 0;
 }
+
+/* AI agents (src/agents) */
+.agents {
+  display: grid;
+  gap: 16px;
+}
+.agents h2 {
+  margin: 0;
+}
+.agent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.agent-list .person {
+  border-bottom: 1px solid var(--line);
+}
+.agent-field {
+  display: grid;
+  gap: 6px;
+}
+.agent-field > span:first-child {
+  color: var(--muted);
+  font-size: var(--text-tiny);
+}
+.agent-field input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-tiny);
+}
+
+/* An AI app's "Allow" page (/connect) */
+.connect-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--gutter);
+}
+.connect-card {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 22rem;
+  text-align: center;
+}
+.connect-card h1 {
+  margin: 0;
+  font-size: 28px;
+}
+.connect-card .helper-field,
+.connect-card .helper-or {
+  text-align: left;
+}
+.connect-mark {
+  justify-self: center;
+  width: 56px;
+  height: 56px;
+  fill: var(--ink);
+}
+a.primary-button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+.agent-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.agent-app {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-tiny);
+  font-weight: 500;
+}
+.agent-app[aria-selected="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.agent-how {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.agent-other {
+  justify-self: start;
+}

@@ -59,6 +59,7 @@ The browser calls exactly these paths (`SUPABASE_ROUTES`; the CSP allows nothing
 /rest/v1/rpc/planner_call      'delete_account', for accounts from before guests
 /functions/v1/email-unsubscribe
 /functions/v1/task-helper      "Do it for me"
+/rest/v1/rpc/planner_agents    AI agent keys (the MCP server itself, /functions/v1/agent-mcp, is called by agents, not the page)
 ```
 
 The shared backend's base schema came from `../pro/supabase`; this repository's migrations are applied on top of it, in order. Nothing here applies migrations or changes the hosted project by itself.
@@ -82,6 +83,19 @@ Open tasks are sorted quietly (`classify`) as they are added; a task that fits (
 4. Deploy this website. Before step 3, tasks get no button (sorting fails quietly) and Delete everything fails, so deploy the function first.
 
 The model is DeepSeek V4.1 Flash through OpenRouter (`HELPER.defaultModel` and `HELPER.defaultUrl` in `server/constants.ts`). Every request carries OpenRouter provider routing that skips DeepSeek's and Moonshot's own services (China) and providers that keep prompts for training (`HELPER.openRouterProvider`). Any host with OpenAI's chat completions format works: set `HELPER_API_URL` (the full `/chat/completions` URL) and `HELPER_MODEL`, and update the privacy notice's recipients. There is no web search: answers say what to check instead of inventing prices, hours or addresses, and tasks that need live information are not offered the button. The daily 30 answers and refines and the daily 300 sorting and question calls are counted by `planner_helper_claim`.
+
+### Deploy AI agents (MCP)
+
+Connecting is "paste one address, tap Allow". Menu → **AI agents** shows `https://www.prune.win/mcp` with a button or one step per app (Claude, ChatGPT, Cursor and VS Code deep links, the Claude Code command). The app finds prune's OAuth from the 401 (RFC 9728 → RFC 8414), registers itself (dynamic client registration), and opens `https://www.prune.win/connect`: one **Allow** (or Cancel) for a browser with a list; for a browser without one, Allow starts a guest list, or the person signs in to use theirs. The app then trades its code (PKCE S256) for a key at `/oauth/token`. A key (`prune_` + 64 hex characters) never expires until removed in the sheet; reconnecting an app replaces its key. Apps without OAuth get a key by hand ("Another app? Use a key"), sent as `Authorization: Bearer <key>`.
+
+The MCP server (stateless Streamable HTTP, JSON answers) offers `list_spaces`, `list_tasks`, `add_task`, `update_task` (title, notes, done, calendar start and length) and `delete_task`. Every call goes through `planner_list` as the key's owner, so limits, shared spaces and realtime work as in the browser. Guests can connect; no sign-in wall.
+
+Vercel proxies `/mcp`, `/.well-known/oauth-protected-resource[/mcp]`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` and `/oauth/register|token` to `https://<project-ref>.supabase.co/functions/v1/agent-mcp` (`AGENT_PROXY` in `scripts/security-policy.ts`; the deployment check allows only these external routes). `/connect` is the app's page. Code: `server/agent/` (`AgentServer` routes, `AgentMcpEndpoint`, `AgentOAuth`), `supabase/functions/agent-mcp/`, `src/agents/`.
+
+1. Apply `20261205000100_agent_keys.sql`.
+2. `npx supabase functions deploy agent-mcp` (`supabase/config.toml` turns JWT verification off: the bearer token is an agent key, which `planner_agent_call` checks). Optional secret `PUBLIC_ORIGIN` (default `https://www.prune.win`): the origin the OAuth documents name.
+3. Deploy this website (`npm run build:vercel`; the proxy routes are in the Build Output).
+4. Check: `curl -i -X POST https://www.prune.win/mcp` answers 401 with `WWW-Authenticate: Bearer resource_metadata=…`; then add the address in Claude and tap Allow.
 
 ### Deploy the calendar
 

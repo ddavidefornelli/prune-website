@@ -23,6 +23,8 @@ export const STORAGE_KEYS = {
   shareJoin: "prune:share:join",
   /** The Share sheet, to open again after signing in (sessionStorage). */
   shareResume: "prune:share:resume",
+  /** An AI app's "Allow" page, to go back to after Google sign-in (sessionStorage). */
+  agentConnect: "prune:agents:connect",
 } as const;
 
 /**

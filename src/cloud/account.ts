@@ -190,6 +190,20 @@ export class AccountClient {
     return this.call<T>("planner_files", action, args);
   }
 
+  /**
+   * The keys of this account's AI agents (see planner_agents). `create` makes
+   * a guest when there is no account yet (connecting a first agent).
+   */
+  async agents<T>(
+    action: "list" | "create" | "revoke" | "client" | "authorize",
+    args: Record<string, unknown>,
+    create: boolean,
+  ): Promise<T | null> {
+    if (!this.accepted) return null;
+    if (!(await this.ensureAccount(create))) return null;
+    return this.call<T>("planner_agents", action, args);
+  }
+
   /** Uploads a recorded file's bytes to its Storage path. */
   async uploadFile(path: string, file: Blob): Promise<void> {
     const account = await this.ensureAccount(true);

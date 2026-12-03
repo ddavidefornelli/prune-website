@@ -161,3 +161,23 @@ test("a successful release keeps only the verified deployable", async (t) => {
   const bundle = readFileSync(join(fn, "index.js"), "utf8");
   assert.ok(bundle.includes("https://fixture.supabase.co") && bundle.includes("sb_publishable_fixture"));
 });
+
+test("only the AI agents' routes leave the deployment, and only for this build's backend", async (t) => {
+  const { destination } = fixture(t);
+  const { routes } = JSON.parse(readFileSync(join(destination, "config.json"), "utf8"));
+  const proxied = (path) => {
+    const route = routes.find((r) => r.dest?.startsWith("https://") && new RegExp(`^(?:${r.src})$`).test(path));
+    return route ? path.replace(new RegExp(route.src), route.dest) : null;
+  };
+  assert.equal(proxied("/mcp"), `${origin}/functions/v1/agent-mcp`);
+  assert.equal(proxied("/.well-known/oauth-protected-resource/mcp"), `${origin}/functions/v1/agent-mcp/.well-known/oauth-protected-resource/mcp`);
+  assert.equal(proxied("/.well-known/oauth-authorization-server"), `${origin}/functions/v1/agent-mcp/.well-known/oauth-authorization-server`);
+  assert.equal(proxied("/oauth/token"), `${origin}/functions/v1/agent-mcp/oauth/token`);
+  for (const path of ["/", "/connect", "/oauth/authorize", "/mcpx", "/.well-known/security.txt"]) assert.equal(proxied(path), null, path);
+  assert.equal((await checkDeployment(destination)).exitCode, 0);
+
+  changeConfig(destination, (config) => { config.routes.find((r) => r.src === "^/mcp/?$").dest = "https://evil.example/functions/v1/agent-mcp"; });
+  await assert.rejects(() => checkDeployment(destination), /Unsupported deployment route/);
+  changeConfig(destination, (config) => { config.routes.find((r) => r.src === "^/mcp/?$").src = "^/(.*)$"; });
+  await assert.rejects(() => checkDeployment(destination), /Unsupported deployment route/);
+});

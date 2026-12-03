@@ -4,8 +4,12 @@ import { PrivacyPolicyButton } from "../../components/PrivacyPolicyButton";
 import { APP_EVENTS } from "../../shared/storage-keys";
 import type { ListState } from "../list-state";
 
-/** The few things beside the list: the terms, cookies, and deleting everything. Share sits in the header. */
-export function MenuSheet(props: { state: ListState; onClose: () => void }) {
+/** The few things beside the list: AI agents, the terms, cookies, and deleting everything. Share sits in the header. */
+export function MenuSheet(props: {
+  state: ListState;
+  onClose: () => void;
+  onAgents: () => void;
+}) {
   // The banner sits behind this sheet's backdrop, so the sheet closes first.
   function openCookieSettings(): void {
     props.onClose();
@@ -43,6 +47,16 @@ export function MenuSheet(props: { state: ListState; onClose: () => void }) {
           </button>
         </header>
         <div class="sheet-rows">
+          <button
+            type="button"
+            class="sheet-row"
+            onClick={() => {
+              props.onClose();
+              props.onAgents();
+            }}
+          >
+            AI agents
+          </button>
           <PrivacyPolicyButton label="Terms & Privacy" />
           <button type="button" class="sheet-row" onClick={openCookieSettings}>
             Cookie settings

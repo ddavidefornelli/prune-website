@@ -18,6 +18,8 @@ export const SUPABASE_ROUTES = {
   emailUnsubscribe: "/functions/v1/email-unsubscribe",
   /** A space's folders and files (see 20261204000100_space_files.sql). */
   files: "/rest/v1/rpc/planner_files",
+  /** Keys for people's own AI agents (see 20261205000100_agent_keys.sql). */
+  agents: "/rest/v1/rpc/planner_agents",
   /** Uploads to the space-files bucket: a prefix, the object path follows. */
   fileUpload: "/storage/v1/object/space-files/",
   /** Downloads from the space-files bucket (members only). */

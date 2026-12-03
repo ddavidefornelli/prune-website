@@ -16,6 +16,7 @@ import type { Account, CloudTransport, Rpc, RpcRequest } from "./types.ts";
 const RPC_ROUTES: Record<Rpc, string> = {
   planner_list: SUPABASE_ROUTES.list,
   planner_files: SUPABASE_ROUTES.files,
+  planner_agents: SUPABASE_ROUTES.agents,
   planner_call: SUPABASE_ROUTES.planner,
 };
 

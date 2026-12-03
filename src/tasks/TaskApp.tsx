@@ -19,6 +19,8 @@ import { AddTask } from "./components/AddTask";
 import { DoneTasks } from "./components/DoneTasks";
 import { HelperSheet } from "./components/HelperSheet";
 import { MenuSheet } from "./components/MenuSheet";
+import { AgentState } from "../agents/agent-state";
+import { AgentSheet } from "../agents/components/AgentSheet";
 import { ShareSheet } from "./components/ShareSheet";
 import { SpaceList, SpaceSheet, SpacesHeading } from "./components/SpaceList";
 import { TaskItem } from "./components/TaskItem";
@@ -44,6 +46,7 @@ export function TaskApp() {
   const [list, setList] = createSignal<ListState | null>(null);
   const [files, setFiles] = createSignal<FilesState | null>(null);
   const share = new ShareState(client, spaces, list);
+  const agents = new AgentState(client);
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [switcherOpen, setSwitcherOpen] = createSignal(false);
   const people = () => spaces.open()?.people ?? 1;
@@ -158,9 +161,14 @@ export function TaskApp() {
       </Show>
       <Show when={menuOpen() && list()}>
         {(state) => (
-          <MenuSheet state={state()} onClose={() => setMenuOpen(false)} />
+          <MenuSheet
+            state={state()}
+            onClose={() => setMenuOpen(false)}
+            onAgents={() => void agents.show()}
+          />
         )}
       </Show>
+      <AgentSheet agents={agents} />
     </div>
   );
 }

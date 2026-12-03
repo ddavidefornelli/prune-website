@@ -82,3 +82,31 @@ export const FILE_SWEEP = {
   /** Paths removed by one Storage request. */
   perRequest: 100,
 } as const;
+
+/** The MCP server for people's own AI agents (see agent/mcp.ts). */
+export const AGENT_MCP = {
+  serverName: "prune",
+  /** MCP protocol versions this server speaks; the first is offered by default. */
+  protocolVersions: ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"],
+  maxBodyBytes: 64 * 1024,
+  /** Batched JSON-RPC messages read from one request (older clients). */
+  maxBatch: 20,
+  /** Tasks one list_tasks call returns at most. */
+  maxTasks: 500,
+  /** Mirrors planner_list's limits. */
+  maxTitle: 500,
+  maxNotes: 2000,
+  minMinutes: 15,
+  maxMinutes: 720,
+  defaultMinutes: 60,
+  personalName: "Personal",
+  /** Paths under the public origin (proxied there to the agent-mcp function). */
+  mcpPath: "/mcp",
+  /** The consent page: the website, not the function. */
+  authorizePath: "/connect",
+  registerPath: "/oauth/register",
+  tokenPath: "/oauth/token",
+  scope: "tasks",
+  maxRedirectUris: 10,
+  maxClientName: 40,
+} as const;

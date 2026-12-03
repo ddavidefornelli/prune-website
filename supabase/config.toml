@@ -417,6 +417,9 @@ enabled = true
 
 # Reminder emails. Both check their own credentials (a scheduler secret and an
 # unsubscribe token), so the platform must not require a user JWT.
+[functions.agent-mcp]
+verify_jwt = false
+
 [functions.daily-reminders]
 verify_jwt = false
 

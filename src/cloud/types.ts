@@ -17,7 +17,8 @@ export interface Account {
 }
 
 /** The backend's RPCs: the list, a space's files, and deleting an account from before guests. */
-export type Rpc = "planner_list" | "planner_files" | "planner_call";
+export type Rpc =
+  "planner_list" | "planner_files" | "planner_agents" | "planner_call";
 
 export interface RpcRequest {
   action: string;

@@ -4,6 +4,8 @@ import { PRIVACY_ACKNOWLEDGEMENT_KEY, PRIVACY_POLICY_VERSION } from "../../src/c
 import type { Task } from "../../src/tasks/types";
 
 export const PROJECT = "https://web-fixture.supabase.co";
+/** The one app registered with the fixture's agent OAuth. */
+export const AGENT_CLIENT = { id: `prune-${"c".repeat(32)}`, name: "Claude", redirect: "http://127.0.0.1:4173/callback" } as const;
 export const AUTH_KEY = `prune:auth:${PROJECT}`;
 export const LIST_KEY = "prune:list:v1";
 /** A returning guest's id, and the one an account from before guests has. */
@@ -75,6 +77,10 @@ export interface Backend {
   codesSent: string[];
   /** Group spaces (Personal is `tasks` above, for whoever syncs). */
   groups: GroupSpace[];
+  /** planner_agents: AI agent keys, with whose they are. */
+  agents: { id: string; owner: string; name: string; key: string; createdAt: number; lastUsedAt: number | null }[];
+  /** "Allow" answers given on /connect: whose, and for which PKCE challenge. */
+  agentCodes: { owner: string; challenge: string }[];
   /** planner_list 'calendar': other spaces' plans (Personal) and busy time (groups), as the server would answer. */
   calendar: { elsewhere: Record<string, unknown>[]; busy: { start: number; end: number }[] };
   /** planner_files: every space's folders and files, and the uploaded bytes by Storage path. */
@@ -124,7 +130,7 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
   /** The cloud's list when the test starts (wrapped: test.use reads a bare array as [value, options]). */
   seed: [{ tasks: [] }, { option: true }],
   backend: async ({ context, visitor, seed }, use) => {
-    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, codesSent: [], groups: [], calendar: { elsewhere: [], busy: [] }, folders: [], files: [], objects: new Map() };
+    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, codesSent: [], groups: [], calendar: { elsewhere: [], busy: [] }, agents: [], agentCodes: [], folders: [], files: [], objects: new Map() };
     const initial = visitor === "account" ? session(ACCOUNT_ID, false) : visitor === "guest" ? session(GUEST_ID, true) : null;
     // Seed once per browser context, not on reload or each new tab.
     await context.addInitScript(({ initialSession, authKey, privacyKey, version }) => {
@@ -230,6 +236,27 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
         const bytes = state.objects.get(`${download[1]}/${download[2]}`);
         if (!bytes || !memberOf(download[1])) { await send({ statusCode: "404", error: "not_found", message: "Object not found" }, 400); return; }
         await route.fulfill({ status: 200, headers, contentType: "application/octet-stream", body: bytes });
+        return;
+      }
+      if (url.pathname === "/rest/v1/rpc/planner_agents") {
+        // As planner_agents: the caller's keys, never the key itself after it is made.
+        const listed = () => ({ agents: state.agents.filter((a) => a.owner === caller).map(({ id, name, createdAt, lastUsedAt }) => ({ id, name, createdAt, lastUsedAt })) });
+        if (body.p_action === "create") {
+          const made = { id: crypto.randomUUID(), owner: caller, name: String(args.name ?? "").trim().slice(0, 40) || "Agent", key: `prune_${crypto.randomUUID().replace(/-/g, "")}${crypto.randomUUID().replace(/-/g, "")}`, createdAt: Date.now(), lastUsedAt: null };
+          state.agents.push(made);
+          await send({ id: made.id, name: made.name, key: made.key, createdAt: made.createdAt });
+          return;
+        }
+        if (body.p_action === "client" || body.p_action === "authorize") {
+          // As planner_agents: one registered app, Claude, sent back to its callback.
+          if (args.client !== AGENT_CLIENT.id || args.redirect !== AGENT_CLIENT.redirect) { await send({ code: "PT404", message: "This app isn't known. Start connecting from the app again." }, 404); return; }
+          if (body.p_action === "client") { await send({ name: AGENT_CLIENT.name }); return; }
+          state.agentCodes.push({ owner: caller, challenge: String(args.challenge) });
+          await send({ code: `prunecode_${state.agentCodes.length}` });
+          return;
+        }
+        if (body.p_action === "revoke") state.agents = state.agents.filter((a) => !(a.owner === caller && a.id === args.id));
+        await send(listed());
         return;
       }
       if (url.pathname === "/rest/v1/rpc/planner_files") {
