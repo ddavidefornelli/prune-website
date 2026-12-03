@@ -175,6 +175,36 @@ export class AccountClient {
     );
   }
 
+  /**
+   * A space's folders and files (see planner_files); null space is Personal.
+   * `create` makes a guest when there is no account yet (adding the first
+   * file or folder); without it, there is nothing to list until there is one.
+   */
+  async files<T>(
+    action: string,
+    args: Record<string, unknown>,
+    create: boolean,
+  ): Promise<T | null> {
+    if (!this.accepted) return null;
+    if (!(await this.ensureAccount(create))) return null;
+    return this.call<T>("planner_files", action, args);
+  }
+
+  /** Uploads a recorded file's bytes to its Storage path. */
+  async uploadFile(path: string, file: Blob): Promise<void> {
+    const account = await this.ensureAccount(true);
+    this.assertOpen();
+    await this.cloud.upload(account!.accountKey, path, file);
+  }
+
+  /** A space file's bytes. */
+  async downloadFile(path: string): Promise<Blob> {
+    const account = await this.ensureAccount(false);
+    this.assertOpen();
+    if (!account) throw new CloudError("unauthorized", MESSAGES.sessionExpired);
+    return this.cloud.download(account.accountKey, path);
+  }
+
   /** A member leaves a group space; its owner deletes it for everyone. */
   async leaveSpace(space: string): Promise<void> {
     await this.call("planner_list", "leave", { space });

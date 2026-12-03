@@ -77,6 +77,10 @@ export interface Backend {
   groups: GroupSpace[];
   /** planner_list 'calendar': other spaces' plans (Personal) and busy time (groups), as the server would answer. */
   calendar: { elsewhere: Record<string, unknown>[]; busy: { start: number; end: number }[] };
+  /** planner_files: every space's folders and files, and the uploaded bytes by Storage path. */
+  folders: { space: string; id: string; parent: string | null; name: string; createdAt: number }[];
+  files: { space: string; id: string; folder: string | null; name: string; size: number; type: string; createdAt: number; by: string }[];
+  objects: Map<string, Buffer>;
 }
 
 /** A group space in the fixture: made by sharing Personal, joined by its link. */
@@ -120,7 +124,7 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
   /** The cloud's list when the test starts (wrapped: test.use reads a bare array as [value, options]). */
   seed: [{ tasks: [] }, { option: true }],
   backend: async ({ context, visitor, seed }, use) => {
-    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, codesSent: [], groups: [], calendar: { elsewhere: [], busy: [] } };
+    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, codesSent: [], groups: [], calendar: { elsewhere: [], busy: [] }, folders: [], files: [], objects: new Map() };
     const initial = visitor === "account" ? session(ACCOUNT_ID, false) : visitor === "guest" ? session(GUEST_ID, true) : null;
     // Seed once per browser context, not on reload or each new tab.
     await context.addInitScript(({ initialSession, authKey, privacyKey, version }) => {
@@ -136,10 +140,11 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
     await context.route(`${PROJECT}/**`, async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      const headers = { "Access-Control-Allow-Origin": "http://127.0.0.1:4173", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
+      const headers = { "Access-Control-Allow-Origin": "http://127.0.0.1:4173", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version, x-upsert", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
       const send = async (value: unknown, status = 200) => route.fulfill({ status, headers, contentType: "application/json", body: JSON.stringify(value) });
       if (request.method() === "OPTIONS") { await route.fulfill({ status: 204, headers }); return; }
-      const body = request.postDataJSON() ?? {};
+      const storage = url.pathname.startsWith("/storage/");
+      const body = storage ? {} : (request.postDataJSON() ?? {});
       const authorization = request.headers().authorization;
       state.requests.push({ path: url.pathname + url.search, body, authorization });
       if (state.offline) { await route.abort("internetdisconnected"); return; }
@@ -208,6 +213,76 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
         return;
       }
       const args = body.p_args ?? {};
+      // Space files: planner_files, and the space-files bucket (any member may read).
+      const fileSpace = (space: unknown) => (typeof space === "string" ? space : caller);
+      const memberOf = (space: string) => space === caller || state.groups.some((g) => g.id === space && g.members.includes(caller));
+      const upload = url.pathname.match(/^\/storage\/v1\/object\/space-files\/([^/]+)\/([^/]+)$/);
+      if (upload) {
+        const record = state.files.find((f) => f.space === upload[1] && f.id === upload[2]);
+        if (!record || record.by !== caller || !memberOf(record.space)) { await send({ statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }, 400); return; }
+        // WebKit's interception does not expose File bodies: the declared size stands in.
+        state.objects.set(`${upload[1]}/${upload[2]}`, request.postDataBuffer() ?? Buffer.alloc(record.size));
+        await send({ Key: `space-files/${upload[1]}/${upload[2]}` });
+        return;
+      }
+      const download = url.pathname.match(/^\/storage\/v1\/object\/authenticated\/space-files\/([^/]+)\/([^/]+)$/);
+      if (download) {
+        const bytes = state.objects.get(`${download[1]}/${download[2]}`);
+        if (!bytes || !memberOf(download[1])) { await send({ statusCode: "404", error: "not_found", message: "Object not found" }, 400); return; }
+        await route.fulfill({ status: 200, headers, contentType: "application/octet-stream", body: bytes });
+        return;
+      }
+      if (url.pathname === "/rest/v1/rpc/planner_files") {
+        const space = fileSpace(args.space);
+        if (!memberOf(space)) { await send({ code: "PT404", message: "This space isn't available any more." }, 404); return; }
+        const action = body.p_action;
+        const folders = state.folders.filter((f) => f.space === space);
+        const target = args.parent ?? args.folder ?? null;
+        if (target && !folders.some((f) => f.id === target)) { await send({ code: "PT404", message: "That folder isn't there any more." }, 404); return; }
+        if (action === "list") {
+          const files = state.files.filter((f) => f.space === space && state.objects.has(`${space}/${f.id}`));
+          await send({
+            space,
+            folders: folders.map(({ id, parent, name, createdAt }) => ({ id, parent, name, createdAt })),
+            files: files.map(({ id, folder, name, type, createdAt, by }) => ({ id, folder, name, size: state.objects.get(`${space}/${id}`)!.length, type, createdAt, mine: by === caller })),
+            used: files.reduce((sum, f) => sum + f.size, 0),
+            limit: 250 * 1024 * 1024,
+          });
+          return;
+        }
+        if (action === "folder") {
+          const id = crypto.randomUUID();
+          state.folders.push({ space, id, parent: target, name: String(args.name).trim(), createdAt: Date.now() });
+          await send({ id });
+          return;
+        }
+        if (action === "attach") {
+          if (args.size > 25 * 1024 * 1024) { await send({ code: "PT409", message: "Files can be up to 25 MB." }, 409); return; }
+          const id = crypto.randomUUID();
+          state.files.push({ space, id, folder: target, name: String(args.name).trim(), size: args.size, type: args.type ?? "", createdAt: Date.now(), by: caller });
+          await send({ id, path: `${space}/${id}` });
+          return;
+        }
+        const list = args.kind === "folder" ? state.folders : state.files;
+        const entry = list.find((item) => item.space === space && item.id === args.id);
+        if (!entry) { await send({ code: "PT404", message: "That isn't there any more." }, 404); return; }
+        if (action === "rename") Object.assign(entry, { name: String(args.name).trim() });
+        if (action === "move") Object.assign(entry, args.kind === "folder" ? { parent: target } : { folder: target });
+        if (action === "delete") {
+          if (args.kind === "file") state.files = state.files.filter((f) => f !== entry);
+          else {
+            const gone = new Set([entry.id]);
+            for (let grew = true; grew; ) {
+              grew = false;
+              for (const f of state.folders) if (f.parent && gone.has(f.parent) && !gone.has(f.id)) { gone.add(f.id); grew = true; }
+            }
+            state.folders = state.folders.filter((f) => !gone.has(f.id));
+            state.files = state.files.filter((f) => !f.folder || !gone.has(f.folder));
+          }
+        }
+        await send({ ok: true });
+        return;
+      }
       if (url.pathname === "/rest/v1/rpc/planner_list") {
         if (caller === ACCOUNT_ID && state.isDeleted) {
           // As planner_list: a sign-in after the deletion restores the account.

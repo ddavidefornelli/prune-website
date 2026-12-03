@@ -11,6 +11,8 @@ import { CalendarState } from "../calendar/calendar-state";
 import { Calendar } from "../calendar/components/Calendar";
 import { TaskDrag } from "../calendar/task-drag";
 import { AccountClient } from "../cloud/account";
+import { SpaceFiles } from "../files/components/SpaceFiles";
+import { FilesState } from "../files/files-state";
 import { PushNotifications } from "../cloud/push";
 import { ListChannel } from "../cloud/realtime";
 import { AddTask } from "./components/AddTask";
@@ -40,6 +42,7 @@ export function TaskApp() {
   onCleanup(() => void client.dispose());
   const spaces = new SpaceState(client, storage);
   const [list, setList] = createSignal<ListState | null>(null);
+  const [files, setFiles] = createSignal<FilesState | null>(null);
   const share = new ShareState(client, spaces, list);
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [switcherOpen, setSwitcherOpen] = createSignal(false);
@@ -59,7 +62,10 @@ export function TaskApp() {
     if (!live()) return;
     const channel = new ListChannel(
       () => client.realtimeAccess(),
-      () => untrack(list)?.refresh(),
+      () => {
+        untrack(list)?.refresh();
+        void untrack(files)?.refresh();
+      },
     );
     onCleanup(() => channel.close());
   });
@@ -123,10 +129,14 @@ export function TaskApp() {
             storage={storage}
             space={key === PERSONAL ? null : key}
             spaces={spaces}
-            onList={(state) => setList(() => state)}
-            onRelease={(state) =>
-              setList((current) => (current === state ? null : current))
-            }
+            onList={(state, folders) => {
+              setList(() => state);
+              setFiles(() => folders);
+            }}
+            onRelease={(state, folders) => {
+              setList((current) => (current === state ? null : current));
+              setFiles((current) => (current === folders ? null : current));
+            }}
           />
         )}
       </Show>
@@ -147,14 +157,14 @@ export function TaskApp() {
   );
 }
 
-/** One space's list, with its own sync and "Do it for me". */
+/** One space's list, with its own sync and "Do it for me", and its files. */
 function SpaceView(props: {
   client: AccountClient;
   storage: Storage | null;
   space: string | null;
   spaces: SpaceState;
-  onList: (state: ListState) => void;
-  onRelease: (state: ListState) => void;
+  onList: (state: ListState, files: FilesState) => void;
+  onRelease: (state: ListState, files: FilesState) => void;
 }) {
   // Fixed for the view's life: another space mounts another view.
   const { client, storage, space, spaces, onList, onRelease } = untrack(() => ({
@@ -168,8 +178,9 @@ function SpaceView(props: {
   const helper = new HelperState(client, state, storage);
   const calendar = new CalendarState(state, client);
   const drag = new TaskDrag(calendar);
-  onList(state);
-  onCleanup(() => onRelease(state));
+  const files = new FilesState(client, space);
+  onList(state, files);
+  onCleanup(() => onRelease(state, files));
 
   return (
     <>
@@ -190,6 +201,7 @@ function SpaceView(props: {
           </For>
         </ul>
         <DoneTasks state={state} />
+        <SpaceFiles files={files} />
       </main>
       <UndoBar state={state} />
       <HelperSheet helper={helper} list={state} />

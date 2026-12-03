@@ -1,6 +1,10 @@
-import { HTTP_STATUS, SUPABASE_ROUTES } from "../shared/api-routes.ts";
+import {
+  FILE_HTTP_LIMITS,
+  HTTP_STATUS,
+  SUPABASE_ROUTES,
+} from "../shared/api-routes.ts";
 import type { HelperRequest } from "../shared/helper-contract.ts";
-import { boundedFetch } from "./api-fetch.ts";
+import { BoundedFetch, boundedFetch } from "./api-fetch.ts";
 import { SupabaseAuth, type Session } from "./auth.ts";
 import { CloudError } from "./cloud-error.ts";
 import { PublicConfig } from "./config.ts";
@@ -11,8 +15,15 @@ import type { Account, CloudTransport, Rpc, RpcRequest } from "./types.ts";
 
 const RPC_ROUTES: Record<Rpc, string> = {
   planner_list: SUPABASE_ROUTES.list,
+  planner_files: SUPABASE_ROUTES.files,
   planner_call: SUPABASE_ROUTES.planner,
 };
+
+/** Space files go and come whole, with more time and room than an RPC. */
+const fileFetch = new BoundedFetch(FILE_HTTP_LIMITS);
+
+/** Space file paths: `<space id>/<file id>`. */
+const FILE_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/i;
 
 /** Under the browsers' 64 KB limit for requests that outlive the page. */
 const KEEPALIVE_BYTES = 60_000;
@@ -115,6 +126,81 @@ export class BrowserCloud implements CloudTransport {
         ? new CloudError(body.code, body.message)
         : new CloudError("server", fallback);
     };
+  }
+
+  async upload(accountKey: string, path: string, file: Blob): Promise<void> {
+    await this.storage(accountKey, SUPABASE_ROUTES.fileUpload, path, {
+      method: "POST",
+      body: file,
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+        "x-upsert": "false",
+      },
+    });
+  }
+
+  async download(accountKey: string, path: string): Promise<Blob> {
+    const response = await this.storage(
+      accountKey,
+      SUPABASE_ROUTES.fileDownload,
+      path,
+      { method: "GET" },
+    );
+    return response.blob();
+  }
+
+  /** A Storage request for one space file, once more with a fresh token if refused. */
+  private async storage(
+    accountKey: string,
+    route: string,
+    path: string,
+    init: RequestInit,
+  ): Promise<Response> {
+    if (!FILE_PATH.test(path))
+      throw new CloudError("validation", MESSAGES.incompleteResponse);
+    const attempt = async (session: Session | null) => {
+      if (!session)
+        throw new CloudError("unauthorized", MESSAGES.sessionExpired);
+      if (this.key(session.user.id) !== accountKey)
+        throw new CloudError("account_changed", MESSAGES.accountChanged);
+      let response: Response;
+      try {
+        response = await fileFetch.request(
+          `${this.config!.url}${route}${path}`,
+          {
+            ...init,
+            headers: {
+              ...(init.headers as Record<string, string> | undefined),
+              apikey: this.config!.publicKey,
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          },
+        );
+      } catch (error) {
+        if (error instanceof CloudError) throw error;
+        throw new CloudError("network", MESSAGES.unreachable);
+      }
+      if (response.ok) return response;
+      // Storage says 400 with a statusCode inside for most refusals.
+      const body = (await response.json().catch(() => null)) as {
+        statusCode?: unknown;
+      } | null;
+      const status = Number(body?.statusCode) || response.status;
+      if (status === HTTP_STATUS.unauthorized)
+        throw new CloudError("unauthorized", MESSAGES.sessionExpired);
+      if (status === HTTP_STATUS.payloadTooLarge)
+        throw new CloudError("validation", MESSAGES.fileTooLarge);
+      if (status === HTTP_STATUS.notFound)
+        throw new CloudError("missing", MESSAGES.fileMissing);
+      throw new CloudError("server", MESSAGES.fileFailed);
+    };
+    const session = await this.client().session();
+    try {
+      return await attempt(session);
+    } catch (error) {
+      if (CloudError.codeOf(error) !== "unauthorized" || !session) throw error;
+      return attempt(await this.client().renew(session));
+    }
   }
 
   async sendCode(email: string): Promise<void> {

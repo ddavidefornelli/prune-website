@@ -1,0 +1,219 @@
+/* ——— Files: a space's folders and files, under its list ——— */
+.files {
+  margin-top: 32px;
+  border-radius: var(--radius-small);
+  transition: background-color 0.15s var(--ease);
+}
+.files.is-dropping {
+  background: var(--hover);
+  outline: 1.5px dashed var(--faint);
+  outline-offset: 4px;
+}
+.files svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.files-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.files-trail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.files-crumb {
+  flex: none;
+  max-width: 12rem;
+  min-height: var(--tap);
+  padding: 0 2px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-crumb[aria-current="location"] {
+  color: var(--ink);
+}
+.files-sep {
+  flex: none;
+  padding: 0 4px;
+  color: var(--faint);
+  font-size: var(--text-small);
+}
+.files-actions {
+  display: flex;
+  flex: none;
+}
+.files-action {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.files-action[aria-expanded="true"] {
+  color: var(--ink);
+}
+.files-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-left: 2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.files-new input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text);
+}
+.files-new input::placeholder {
+  color: var(--muted);
+}
+.files-new .text-button {
+  flex: none;
+}
+.files-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.file-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.file-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text);
+  text-align: left;
+}
+.file-open svg {
+  color: var(--muted);
+}
+.file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-meta {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-tiny);
+  font-variant-numeric: tabular-nums;
+}
+.file-row.is-uploading .file-name {
+  color: var(--muted);
+}
+.file-more {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+.file-more svg {
+  fill: currentColor;
+  stroke: none;
+}
+.files-empty {
+  margin: 0;
+  padding: 14px 2px 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.files .notice {
+  margin: 10px 0 0;
+}
+@media (hover: hover) {
+  .files-crumb:hover,
+  .files-action:hover,
+  .file-more:hover {
+    color: var(--ink);
+  }
+  .file-open:hover .file-name {
+    text-decoration: underline;
+    text-decoration-color: var(--faint);
+    text-underline-offset: 3px;
+  }
+}
+
+/* The entry sheet: rename, move, delete. */
+.entry-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet .helper-field {
+  margin-top: 8px;
+}
+.move-rows {
+  max-height: 50svh;
+  overflow-y: auto;
+}
+.sheet-row.move-row {
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: calc(var(--depth, 0) * 20px);
+}
+.move-row svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.sheet-row.move-row:disabled {
+  color: var(--muted);
+}
+.move-row[aria-current="location"]::after {
+  content: "Here";
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-tiny);
+}

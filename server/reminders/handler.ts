@@ -8,6 +8,7 @@ import {
   type ReminderKind,
   type UnsubscribeKind,
 } from "./email.ts";
+import type { FileSweep } from "../files/sweep.ts";
 import type { DailyPushJob } from "./daily-push.ts";
 import type { StartAlertJob } from "./start-alerts.ts";
 import type { PushPayload, PushResult, PushTarget } from "./web-push.ts";
@@ -50,6 +51,8 @@ export interface ReminderDependencies {
   };
   /** The daily come-back notification, sent first and independently of email. */
   daily?: Pick<DailyPushJob, "run">;
+  /** Deleted files' bytes, removed from Storage on each hourly run. */
+  files?: Pick<FileSweep, "run">;
   /** Task-start alerts: the whole run when the scheduler sends {"job": "starts"}. */
   starts?: Pick<StartAlertJob, "run">;
   concurrency?: number;
@@ -119,9 +122,14 @@ export class ReminderJob {
         : { alerts: 0, pushed: 0, emailed: 0 };
       return json(HTTP_STATUS.ok, starts);
     }
-    const daily = this.deps.daily
-      ? { daily: await this.deps.daily.run().catch(() => 0) }
-      : {};
+    const daily = {
+      ...(this.deps.daily
+        ? { daily: await this.deps.daily.run().catch(() => 0) }
+        : {}),
+      ...(this.deps.files
+        ? { files: await this.deps.files.run().catch(() => 0) }
+        : {}),
+    };
     let reminders: Reminder[];
     try {
       reminders = await this.deps.claim();

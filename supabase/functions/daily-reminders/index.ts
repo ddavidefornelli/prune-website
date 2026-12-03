@@ -10,11 +10,13 @@
 // run, default 100: Brevo's free plan allows 300 a day). Optional
 // VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (mailto:you@domain)
 // keep push working for existing subscriptions: never replace the key pair, or
-// every subscription stops. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come from the platform.
+// every subscription stops. Each hourly run also removes deleted space files
+// from Storage (FileSweep). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY come from the platform.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { SUPABASE_ROUTES } from "../../../src/shared/api-routes.ts";
 import { SITE } from "../../../src/shared/site.ts";
-import { REMINDERS, START_ALERTS } from "../../../server/constants.ts";
+import { FILE_SWEEP, REMINDERS, START_ALERTS } from "../../../server/constants.ts";
+import { FileSweep } from "../../../server/files/sweep.ts";
 import { BrevoMailer } from "../../../server/reminders/brevo.ts";
 import { DailyPushJob, type DailyTarget } from "../../../server/reminders/daily-push.ts";
 import type { Reminder } from "../../../server/reminders/email.ts";
@@ -125,8 +127,25 @@ const starts = new StartAlertJob({
   send: env("BREVO_API_KEY") && env("REMINDER_FROM_EMAIL") ? (email) => mailer.send(email) : undefined,
 });
 
+const files = new FileSweep({
+  async claim(limit) {
+    const { data, error } = await db.rpc("planner_claim_file_trash", { p_limit: limit });
+    if (error) throw new Error("File trash claim failed");
+    return data as string[];
+  },
+  async remove(paths) {
+    const { error } = await db.storage.from(FILE_SWEEP.bucket).remove(paths);
+    if (error) throw new Error("File removal failed");
+  },
+  async done(paths) {
+    const { error } = await db.rpc("planner_file_trash_done", { p_paths: paths });
+    if (error) throw new Error("File trash update failed");
+  },
+});
+
 const job = new ReminderJob({
   starts,
+  files,
   secret: env("REMINDER_CRON_SECRET") ?? "",
   siteUrl,
   daily,

@@ -39,6 +39,11 @@ src/
     share-state.ts          ShareState: Share (sign in, name the space, copy the link) and joining through a link
     constants.ts, types.ts
   components/               Native dialog, privacy policy, cookie banner, unsubscribe page
+  files/
+    files-state.ts          FilesState: one space's folders and files, the open folder, uploads and actions
+    file-tree.ts            FileTree: the listing read-only (a folder's contents, the trail up, where a folder may move, sizes)
+    components/             The Files section under the list (trail, new folder, upload or drop, rows) and an entry's sheet (download, rename, move, delete)
+    constants.ts, types.ts
   calendar/
     calendar-state.ts       CalendarState: the week and day shown, open or closed, the drag target, other spaces' plans and busy time
     task-drag.ts            TaskDrag: picks tasks up (mouse: move; touch: hold) and drops them on an hour or off the calendar
@@ -51,6 +56,7 @@ src/
 server/                     Code the Edge Functions and the error relay run (Deno and Vercel Edge)
   reminders/                Come-back email, Brevo, Web Push, the reminder job and unsubscribe
   helper/                   "Do it for me": HelperEndpoint (the task-helper function) and HelperModel (the model calls)
+  files/                    FileSweep: removes deleted space files from Storage (hourly, in daily-reminders)
   error-log.ts, error-log-entry.ts, constants.ts
 supabase/                   Migrations, Edge Function entries, config, read-only security audit
 scripts/                    Build, CSP, Vercel packaging, hosted checks, icons, test email
@@ -65,7 +71,8 @@ tests/                      Unit, SQL (PGlite), reactivity and Playwright suites
 - **Spaces** work like tldraw's files. `SpaceState` keeps the account's spaces (from every sync) and which one is open; `TaskApp` mounts one `ListState` and `HelperState` per open space (Personal in `prune:list:v1`, a group space in `prune:space:v1:<id>`). The switcher is a sidebar on laptops and a sheet behind the space name on phones, always shown, with a + that makes a new empty space. The Share sheet lists everyone in a group space. **`ShareState`** opens Share (signing in first), turns Personal into a named group space or gives a group space's `/?join=<token>` link, joins a link that brought the tab here (`ShareState.takeInvite` moves its token out of the address bar first), renames, leaves or deletes. `ListChannel` makes the open space sync the moment anyone in it changes it.
 - **`HelperState`** sorts open tasks in quiet batches, runs the questions, starts answers and checks on them. It never asks anyone to sign in. **`HelperEndpoint`** checks every request and the caller's token, counts limits, and writes answers after the response with **`HelperModel`**.
 - **The calendar** sits above each space's list. `CalendarState` (one per open space) holds the week, the day phones show, whether it is open (its button pins it; a drag opens it until the task lands) and the task being dragged; `TaskDrag` carries a task from a list row or a planned block, asks the view what is under the pointer, and plans it with `ListState.schedule`. A plan is the task's `startAt`, `minutes` and `notes`, so it syncs and is shared with the list. Personal also shows the person's plans in their groups, and a group shows its people's busy time elsewhere (`planner_list` 'calendar').
-- **Server:** `HelperEndpoint`, `HelperModel`, `ReminderJob`, `UnsubscribeEndpoint`, `ReminderMessages`, `BrevoMailer`, `WebPushSender` and `ErrorLogRelay`.
+- **Files** sit under each space's list. `TaskApp` mounts one `FilesState` per open space beside its `ListState`; it loads `planner_files('list')` on opening, after each change, on the space's Realtime ping and every minute while visible. There is no device copy. An upload is recorded first ('attach', which checks the limits), then its bytes go straight to the private `space-files` Storage bucket (`BrowserCloud.upload`); a download comes back as a blob saved with its name. Nothing is deleted from Storage by the browser: `FileSweep` removes trashed paths with the service role.
+- **Server:** `HelperEndpoint`, `HelperModel`, `ReminderJob`, `FileSweep`, `UnsubscribeEndpoint`, `ReminderMessages`, `BrevoMailer`, `WebPushSender` and `ErrorLogRelay`.
 
 ## Removed
 

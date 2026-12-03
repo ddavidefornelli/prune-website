@@ -16,8 +16,8 @@ export interface Account {
   guest: boolean;
 }
 
-/** The backend's two RPCs: the list, and deleting an account from before guests. */
-export type Rpc = "planner_list" | "planner_call";
+/** The backend's RPCs: the list, a space's files, and deleting an account from before guests. */
+export type Rpc = "planner_list" | "planner_files" | "planner_call";
 
 export interface RpcRequest {
   action: string;
@@ -40,6 +40,10 @@ export interface CloudTransport {
   call<T>(rpc: Rpc, accountKey: string, request: RpcRequest): Promise<T>;
   /** Calls the task-helper Edge Function as `accountKey`; failures carry its error code. */
   helper<T>(accountKey: string, request: HelperRequest): Promise<T>;
+  /** Uploads a space file's bytes to its Storage path, as `accountKey`. */
+  upload(accountKey: string, path: string, file: Blob): Promise<void>;
+  /** Downloads a space file's bytes, as `accountKey`. */
+  download(accountKey: string, path: string): Promise<Blob>;
   /** Emails a sign-in code. */
   sendCode(email: string): Promise<void>;
   /** Signs this browser in with an emailed code; false when the code is wrong. */

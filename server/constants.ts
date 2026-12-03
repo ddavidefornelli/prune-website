@@ -73,3 +73,12 @@ export const START_ALERTS = {
   footer:
     "You get this 5 minutes before each task planned in your prune calendars. ",
 } as const;
+
+/** Removing deleted files' bytes from Storage (see files/sweep.ts). */
+export const FILE_SWEEP = {
+  bucket: "space-files",
+  /** Paths claimed by one hourly run. */
+  perRun: 1000,
+  /** Paths removed by one Storage request. */
+  perRequest: 100,
+} as const;

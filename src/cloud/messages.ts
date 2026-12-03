@@ -46,6 +46,15 @@ export const MESSAGES = {
   confirmDeleteSpace: (name: string) =>
     `Delete ${name}? Its tasks are erased for everyone in it. This can't be undone.`,
 
+  // Files
+  fileTooLarge: "Files can be up to 25 MB.",
+  fileMissing: "That file isn't there any more.",
+  fileFailed: "Couldn't do that right now. Try again.",
+  confirmDeleteFile: (name: string) =>
+    `Delete ${name}? It's removed for everyone in this space.`,
+  confirmDeleteFolder: (name: string) =>
+    `Delete ${name} and everything in it? It's removed for everyone in this space.`,
+
   // The helper
   helperUnavailable: "The helper isn't available right now. Try again.",
 

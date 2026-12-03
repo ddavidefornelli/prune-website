@@ -25,6 +25,14 @@ const BASE = `
   create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt()->>'sub')::uuid $$;
   create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
 
+  create schema storage;
+  create table storage.buckets(id text primary key, name text not null, public boolean default false, file_size_limit bigint);
+  create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets,
+    name text, owner uuid, metadata jsonb, created_at timestamptz default now(), unique (bucket_id, name));
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated;
+  grant select, insert, update, delete on storage.objects to authenticated;
+
   create table public.planner_accounts(user_id uuid primary key references auth.users on delete cascade,
     ai_enabled boolean not null default true, ai_revision bigint not null default 0,
     consent_version text default 'weekly-ai-v1', consent_recorded_at timestamptz,

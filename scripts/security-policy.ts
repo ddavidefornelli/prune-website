@@ -26,8 +26,9 @@ export const IMMUTABLE_ASSETS = {
   cacheControl: "public, max-age=31536000, immutable",
 } as const;
 
-// Deliberately no origin-wide allowlist: do not permit Storage, arbitrary RPCs,
-// other Edge Functions, Realtime or another Supabase tenant.
+// Deliberately no origin-wide allowlist: do not permit other Storage buckets,
+// arbitrary RPCs, other Edge Functions, Realtime or another Supabase tenant.
+// The space-files routes end in "/": CSP matches them as prefixes.
 export const API_PATHS = Object.values(SUPABASE_ROUTES);
 
 // Exceptions for managed (non-SRI-pinned) analytics scripts.

@@ -16,6 +16,12 @@ export const SUPABASE_ROUTES = {
   planner: "/rest/v1/rpc/planner_call",
   list: "/rest/v1/rpc/planner_list",
   emailUnsubscribe: "/functions/v1/email-unsubscribe",
+  /** A space's folders and files (see 20261204000100_space_files.sql). */
+  files: "/rest/v1/rpc/planner_files",
+  /** Uploads to the space-files bucket: a prefix, the object path follows. */
+  fileUpload: "/storage/v1/object/space-files/",
+  /** Downloads from the space-files bucket (members only). */
+  fileDownload: "/storage/v1/object/authenticated/space-files/",
   /** "Do it for me" (see server/helper/endpoint.ts). */
   helper: "/functions/v1/task-helper",
 } as const;
@@ -39,6 +45,13 @@ export const HTTP_LIMITS = {
   responseBytes: 8 * 1024 * 1024,
   requestMs: 20_000,
   signOutMs: 5000,
+} as const;
+
+/** Uploads and downloads: a 25 MB file over a slow phone connection. */
+export const FILE_HTTP_LIMITS = {
+  responseBytes: 26 * 1024 * 1024,
+  requestMs: 5 * 60_000,
+  signOutMs: HTTP_LIMITS.signOutMs,
 } as const;
 
 /** The HTTP statuses the app reacts to by number. */
