@@ -19,7 +19,7 @@ function fixture({ signupDisabled = false, override } = {}) {
     const replacement = await override?.(url, init);
     if (replacement) return replacement;
     if (url.origin === site) {
-      if (["/", "/login", "/login/", "/index.html"].includes(url.pathname)) return new Response(built.html, { headers: documentHeaders });
+      if (["/", "/login", "/login/", "/privacy", "/privacy/", "/index.html"].includes(url.pathname)) return new Response(built.html, { headers: documentHeaders });
       if (url.pathname === "/assets/app.js") return new Response(script, { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
     }
     if (url.origin === api) {

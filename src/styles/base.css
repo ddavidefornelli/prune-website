@@ -222,6 +222,35 @@ a {
 .privacy-policy-content li {
   margin-block: 10px;
 }
+/* prune.win/privacy: the notice as a page */
+.privacy-page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+.privacy-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.privacy-page-header h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+}
+.privacy-page-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.privacy-page .privacy-policy-content {
+  overflow: visible;
+}
 
 /* Startup failure and the unsubscribe page */
 #root > .error {

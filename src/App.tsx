@@ -1,4 +1,5 @@
 import { ErrorBoundary, Show } from "solid-js";
+import { PRIVACY_PATH, PrivacyPage } from "./components/PrivacyPolicyButton";
 import { Unsubscribe, UnsubscribeRequest } from "./components/Unsubscribe";
 import { TaskApp } from "./tasks/TaskApp";
 
@@ -15,8 +16,13 @@ export default function App() {
         </p>
       }
     >
-      <Show when={unsubscribe} fallback={<TaskApp />}>
-        {(request) => <Unsubscribe request={request()} />}
+      <Show
+        when={!PRIVACY_PATH.test(location.pathname)}
+        fallback={<PrivacyPage />}
+      >
+        <Show when={unsubscribe} fallback={<TaskApp />}>
+          {(request) => <Unsubscribe request={request()} />}
+        </Show>
       </Show>
     </ErrorBoundary>
   );

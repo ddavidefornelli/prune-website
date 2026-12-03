@@ -9,12 +9,12 @@ import {
 
 /** Every path that answers with the app's one HTML document. */
 export const DOCUMENT_ROUTES = {
-  /** Vercel route source for documents that must never be cached: "/", /index.html and /login. */
-  noStore: "^/(?:index\\.html|login/?)?$",
+  /** Vercel route source for documents that must never be cached: "/", /index.html, /login and /privacy. */
+  noStore: "^/(?:index\\.html|login/?|privacy/?)?$",
   /** Vercel route source rewritten to /index.html. */
-  rewrite: "^/login/?$",
+  rewrite: "^/(?:login|privacy)/?$",
   /** The aliases hosted checks fetch besides "/". */
-  aliases: ["/login", "/login/", "/index.html"],
+  aliases: ["/login", "/login/", "/privacy", "/privacy/", "/index.html"],
 } as const;
 
 /**

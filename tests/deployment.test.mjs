@@ -8,7 +8,7 @@ import { buildVercel } from "../scripts/build-vercel.ts";
 import { checkDeployment } from "../scripts/check-deployment.mjs";
 import { IMMUTABLE_ASSETS, hardenHtml } from "../scripts/security-policy.ts";
 
-const paths = ["/", "/login", "/login/", "/index.html"];
+const paths = ["/", "/login", "/login/", "/privacy", "/privacy/", "/index.html"];
 const origin = "https://deployment-fixture.supabase.co";
 const script = "console.log('trusted application');";
 const css = "body { color: white; }";
