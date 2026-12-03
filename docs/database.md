@@ -7,7 +7,7 @@ The hosted Supabase project, after `20261125000100_retire_day_planner.sql`. The 
 | Table | What it holds | Who reaches it |
 | --- | --- | --- |
 | `planner_accounts` | One row per account: `user_id`, `"isDeleted"`, `deleted_at` (deletion and the 30-day manual removal). | `planner_list`, `planner_call`; owners may read their own row. |
-| `planner_list_tasks` | The lists: one row per task (its space, title, done, created, last edited, finished, and for the calendar `start_at`, `minutes` (15–720, 60 by default) and `notes` (a description, up to 2,000 characters)), at most 1,000 per space. The website also allows only five open tasks at a time (`OPEN_TASK_LIMIT`, browser only; the database does not check it). | Only `planner_list` (no browser grants). |
+| `planner_list_tasks` | The lists: one row per task (its space, title, done, created, last edited, finished, and for the calendar `start_at`, `minutes` (15–720, 60 by default) and `notes` (a description, up to 2,000 characters)), at most 1,000 per space. | Only `planner_list` (no browser grants). |
 | `planner_spaces` | Spaces: one Personal per account (its id is the user id) and group spaces (name, link token, owner). Deleting one deletes its tasks. | Only `planner_list`. |
 | `planner_space_members` | Who is in which space (everyone in their Personal; owner and joiners in a group space). | Only `planner_list`. |
 | `planner_space_folders` | A space's folders: name, the folder it is in (null at the top), who made it; at most 200 a space, eight deep. Deleting one deletes what is inside. | Only `planner_files`. |

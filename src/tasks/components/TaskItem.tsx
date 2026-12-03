@@ -107,7 +107,7 @@ export function TaskItem(props: {
                 aria-label={current().title}
                 onChange={(event) => {
                   props.state.toggle(props.id);
-                  // A refused toggle (five open tasks) leaves the task as it was.
+                  // Keeps the box in step with the task, even if nothing changed.
                   event.currentTarget.checked = Boolean(current().done);
                 }}
               />
