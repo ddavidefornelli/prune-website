@@ -7,10 +7,13 @@ import { AccountClient } from "./cloud/account";
 import { ShareState } from "./tasks/share-state";
 import { browserStorage } from "./tasks/task-storage";
 import { PRODUCTION_ORIGINS } from "./shared/site";
+import { SmoothScroll } from "./smooth-scroll";
 import "./styles/app.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("The app root is missing.");
+
+SmoothScroll.install();
 
 // A shared list's link: its token leaves the address bar before anything records it.
 ShareState.takeInvite();
