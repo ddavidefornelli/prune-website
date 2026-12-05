@@ -43,11 +43,11 @@ test.describe("a new visitor", () => {
     expect(backend.guests).toHaveLength(1);
   });
 
-  test("the menu opens the terms and privacy notice, and reading it sends nothing", async ({ page, backend }) => {
+  test("the list's footer opens the terms and privacy notice, and reading it sends nothing", async ({ page, backend }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Menu" }).click();
-    await page.getByRole("button", { name: "Terms & Privacy" }).click();
-    const dialog = page.getByRole("dialog", { name: "Terms & Privacy" });
+    await page.getByRole("link", { name: "Terms & Privacy" }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    const dialog = page.getByRole("main");
     await expect(dialog.getByRole("heading", { name: "Terms of use", exact: true })).toBeVisible();
     await expect(dialog).toContainText("There are no subscription fees or in-app purchases.");
     await expect(dialog).toContainText("Nothing in these terms excludes liability");

@@ -1,6 +1,5 @@
 import { Show } from "solid-js";
 import { Dialog } from "../../components/Dialog";
-import { PrivacyPolicyButton } from "../../components/PrivacyPolicyButton";
 import { APP_EVENTS } from "../../shared/storage-keys";
 import type { ListState } from "../list-state";
 
@@ -57,10 +56,6 @@ export function MenuSheet(props: {
           >
             AI agents
           </button>
-          <a class="sheet-row" href="/about">
-            About prune
-          </a>
-          <PrivacyPolicyButton label="Terms & Privacy" />
           <button type="button" class="sheet-row" onClick={openCookieSettings}>
             Cookie settings
           </button>
