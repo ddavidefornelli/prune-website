@@ -1,4 +1,5 @@
 import {
+  createEffect,
   createMemo,
   createSignal,
   Match,
@@ -11,8 +12,21 @@ import type { TaskDrag } from "../../calendar/task-drag";
 import { LIST_TIMING, TASK_LIMITS } from "../constants";
 import type { HelperState } from "../helper-state";
 import type { ListState } from "../list-state";
-import type { Task } from "../types";
+import { TaskList } from "../task-list";
+import type { Member, Task } from "../types";
 import { preview } from "./AnswerText";
+
+/** Up to two letters for a person's badge: "Alice Rossi" → "AR", "bob" → "B". */
+function initials(member: Member): string {
+  const words = (member.name ?? "").trim().split(/\s+/).filter(Boolean);
+  const first = (word: string | undefined) =>
+    word ? (Array.from(word)[0] ?? "") : "";
+  const letters =
+    words.length > 1
+      ? first(words[0]) + first(words[words.length - 1])
+      : first(words[0]);
+  return letters.toLocaleUpperCase() || "?";
+}
 
 /**
  * One task: tick the circle, tap the words to change them, × to delete.
@@ -36,6 +50,19 @@ export function TaskItem(props: {
   let title: HTMLButtonElement | undefined;
   let leaving: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(leaving));
+  const stage = () => {
+    const current = task();
+    return current ? TaskList.stage(current) : "todo";
+  };
+  // Shared spaces: a stage (not done, doing, done) and whose the task is.
+  const owner = () =>
+    props.state.shared ? props.state.member(task()?.owner ?? null) : undefined;
+  const doing = () => props.state.shared && stage() === "doing";
+  let box: HTMLInputElement | undefined;
+  // Doing reads as "mixed": half way between not done and done.
+  createEffect(() => {
+    if (box) box.indeterminate = doing();
+  });
   const run = () => props.helper?.run(props.id);
   const working = () => run()?.status === "working";
 
@@ -84,6 +111,7 @@ export function TaskItem(props: {
           class="task"
           classList={{
             "is-done": current().done,
+            "is-doing": doing(),
             "is-editing": editing(),
             "is-draggable": !!props.drag && !current().done,
           }}
@@ -102,13 +130,19 @@ export function TaskItem(props: {
           >
             <label class="check">
               <input
+                ref={(element) => {
+                  box = element;
+                  element.indeterminate = doing();
+                }}
                 type="checkbox"
                 checked={current().done}
                 aria-label={current().title}
                 onChange={(event) => {
-                  props.state.toggle(props.id);
+                  if (props.state.shared) props.state.step(props.id);
+                  else props.state.toggle(props.id);
                   // Keeps the box in step with the task, even if nothing changed.
                   event.currentTarget.checked = Boolean(current().done);
+                  event.currentTarget.indeterminate = doing();
                 }}
               />
               <span class="check-mark" aria-hidden="true">
@@ -164,6 +198,18 @@ export function TaskItem(props: {
                 );
               }}
             />
+          </Show>
+          <Show when={!editing() && owner()}>
+            {(member) => (
+              <span
+                class="task-owner"
+                role="img"
+                aria-label={member().you ? "Yours" : `${member().name}'s`}
+                title={member().you ? "You" : (member().name ?? "")}
+              >
+                {initials(member())}
+              </span>
+            )}
           </Show>
           <Show when={!editing() && current().startAt}>
             {(start) => (

@@ -65,6 +65,8 @@ interface ListTask {
   startAt: number | null;
   minutes: number;
   notes: string;
+  /** When someone started it (doing); null when not started. Older backends leave it out. */
+  doingAt?: number | null;
 }
 
 interface ListSpace {
@@ -203,6 +205,7 @@ const shown = (task: ListTask) => ({
   id: task.id,
   title: task.title,
   done: task.done,
+  stage: task.done ? "done" : task.doingAt ? "doing" : "not done",
   notes: task.notes,
   start: iso(task.startAt),
   minutes: task.startAt === null ? null : task.minutes,
@@ -444,6 +447,8 @@ const TOOLS: ToolDefinition[] = [
         title: title ?? task.title,
         done: finished,
         doneAt: finished ? (task.done ? task.doneAt : now) : null,
+        // Reopened: back to not done, not started.
+        ...(done === false && task.done ? { doingAt: null } : {}),
         notes: notes ?? task.notes,
         startAt: startAt === undefined ? task.startAt : startAt,
         minutes: minutes ?? task.minutes,

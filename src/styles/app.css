@@ -199,6 +199,31 @@
 .task.is-done .check-mark svg {
   stroke-dashoffset: 0;
 }
+/* Shared spaces: someone started it. Half filled, between empty and ticked. */
+.task.is-doing .check-mark {
+  border-color: var(--ink);
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+}
+/* Whose the task is, in a shared space: their initials. */
+.task-owner {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  /* Centred on the first line, like the circle: (52px row − 24px) / 2. */
+  margin-top: 14px;
+  border-radius: 50%;
+  background: var(--fill-strong);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.task.is-done .task-owner {
+  color: var(--muted);
+}
 .check input:focus-visible + .check-mark {
   outline: 2px solid var(--ink);
   outline-offset: 3px;

@@ -209,3 +209,43 @@ test.describe("a guest pressing +", () => {
     await expect(page.getByRole("dialog", { name: "New space" }).getByRole("button", { name: "Create" })).toBeVisible();
   });
 });
+
+test.describe("in a shared space", () => {
+  test.use({ visitor: "account" });
+  const THEM = "99999999-9999-4999-8999-999999999999";
+
+  test("each task shows whose it is; its circle goes not done, doing (it becomes yours), done, and back", async ({ page, backend }) => {
+    backend.groups.push({ id: GROUP_ID, name: "Trip", token: TOKEN, owner: THEM, members: [THEM, ACCOUNT_ID], tasks: [cloudTask("Book flights", { owner: THEM })] });
+    await openList(page);
+    await openSpace(page, "Trip");
+    const box = page.getByRole("checkbox", { name: "Book flights" });
+    const row = page.locator(".task", { has: box });
+    await expect(row.getByRole("img", { name: "9999's" })).toHaveText("9");
+
+    // Started: doing, and now the visitor's.
+    await box.click();
+    await expect(box).toHaveJSProperty("indeterminate", true);
+    await expect(row).toHaveClass(/is-doing/);
+    await expect(row.getByRole("img", { name: "Yours" })).toHaveText("AR");
+    await expect.poll(() => backend.groups[0].tasks[0]).toMatchObject({ owner: ACCOUNT_ID, done: false, doingAt: expect.any(Number) });
+
+    // Done, then back to not done (and not started).
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect.poll(() => backend.groups[0].tasks[0].done).toBe(true);
+    await page.getByRole("button", { name: "Done 1" }).click();
+    await box.click();
+    await expect(box).not.toBeChecked();
+    await expect(box).toHaveJSProperty("indeterminate", false);
+    await expect.poll(() => backend.groups[0].tasks[0]).toMatchObject({ done: false, doingAt: null, owner: ACCOUNT_ID });
+  });
+
+  test("Personal keeps a plain tick and shows no owners", async ({ page }) => {
+    await openList(page);
+    await addTask(page, "Call mum");
+    const box = page.getByRole("checkbox", { name: "Call mum" });
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect(page.locator(".task-owner")).toHaveCount(0);
+  });
+});

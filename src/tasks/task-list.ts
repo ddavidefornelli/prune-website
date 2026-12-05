@@ -1,5 +1,11 @@
 import { TASK_LIMITS } from "./constants.ts";
-import type { ListBatch, ListResponse, SavedList, Task } from "./types.ts";
+import type {
+  ListBatch,
+  ListResponse,
+  SavedList,
+  Task,
+  TaskStage,
+} from "./types.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The database refuses control characters. */
@@ -26,7 +32,9 @@ const sameTask = (a: Task, b: Task) =>
   a.doneAt === b.doneAt &&
   a.startAt === b.startAt &&
   a.notes === b.notes &&
-  a.minutes === b.minutes;
+  a.minutes === b.minutes &&
+  a.doingAt === b.doingAt &&
+  a.owner === b.owner;
 
 /**
  * One account's list on this device: its tasks and the changes the cloud has
@@ -82,7 +90,10 @@ export class TaskList {
       task.notes.length <= TASK_LIMITS.notesLength &&
       Number.isInteger(task.minutes) &&
       (task.minutes as number) >= TASK_LIMITS.minMinutes &&
-      (task.minutes as number) <= TASK_LIMITS.maxMinutes
+      (task.minutes as number) <= TASK_LIMITS.maxMinutes &&
+      (task.doingAt === null || Number.isFinite(task.doingAt)) &&
+      (task.owner === null ||
+        (typeof task.owner === "string" && UUID.test(task.owner)))
     );
   }
 
@@ -99,6 +110,8 @@ export class TaskList {
       startAt: raw.startAt ?? null,
       notes: raw.notes ?? "",
       minutes: raw.minutes ?? TASK_LIMITS.defaultMinutes,
+      doingAt: raw.doingAt ?? null,
+      owner: raw.owner ?? null,
     };
     return TaskList.isTask(task) ? task : null;
   }
@@ -120,7 +133,14 @@ export class TaskList {
     if (!("startAt" in raw)) kept.startAt = local.startAt;
     if (!("minutes" in raw)) kept.minutes = local.minutes;
     if (!("notes" in raw)) kept.notes = local.notes;
+    if (!("doingAt" in raw)) kept.doingAt = local.doingAt;
+    if (!("owner" in raw)) kept.owner = local.owner;
     return kept;
+  }
+
+  static stage(task: Task): TaskStage {
+    if (task.done) return "done";
+    return task.doingAt === null ? "todo" : "doing";
   }
 
   /** A typed description as the list keeps it: line breaks stay, the ends are trimmed. */
@@ -226,6 +246,8 @@ export class TaskList {
       startAt: null,
       notes: "",
       minutes: TASK_LIMITS.defaultMinutes,
+      doingAt: null,
+      owner: null,
     };
     return this.with([...this.saved.tasks, task], {
       ...this.saved.pending,
@@ -240,11 +262,46 @@ export class TaskList {
     return this.replace({ ...task, title: clean }, this.stamp(id, now));
   }
 
+  /** Done, or back to not done (and not started). */
   setDone(id: string, done: boolean, now: number): TaskList {
     const task = this.byId.get(id);
     if (!task || task.done === done) return this;
     const at = this.stamp(id, now);
-    return this.replace({ ...task, done, doneAt: done ? at : null }, at);
+    return this.replace(
+      {
+        ...task,
+        done,
+        doneAt: done ? at : null,
+        doingAt: done ? task.doingAt : null,
+      },
+      at,
+    );
+  }
+
+  /**
+   * Moves the task to `stage`. Starting it makes `me` (when known) its owner,
+   * as the cloud will too.
+   */
+  setStage(
+    id: string,
+    stage: TaskStage,
+    now: number,
+    me: string | null = null,
+  ): TaskList {
+    const task = this.byId.get(id);
+    if (!task || TaskList.stage(task) === stage) return this;
+    if (stage !== "doing") return this.setDone(id, stage === "done", now);
+    const at = this.stamp(id, now);
+    return this.replace(
+      {
+        ...task,
+        done: false,
+        doneAt: null,
+        doingAt: at,
+        owner: me ?? task.owner,
+      },
+      at,
+    );
   }
 
   /** Plans the task for `startAt` on the calendar; null takes it off. */

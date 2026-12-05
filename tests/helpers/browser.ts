@@ -37,7 +37,7 @@ export function cloudTask(title: string, fields: Partial<Task> = {}, minutesAgo 
   counter += 1;
   const at = Date.now() - minutesAgo * 60_000 - counter;
   const id = `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
-  return { id, title, done: false, createdAt: at, updatedAt: at, doneAt: null, startAt: null, notes: "", minutes: 60, ...fields };
+  return { id, title, done: false, createdAt: at, updatedAt: at, doneAt: null, startAt: null, notes: "", minutes: 60, doingAt: null, owner: null, ...fields };
 }
 
 export interface RequestLog { path: string; body: Record<string, any>; authorization: string | undefined }
@@ -102,21 +102,30 @@ export interface GroupSpace {
 export const GROUP_ID = "55555555-5555-4555-8555-555555555555";
 export const TOKEN = "0123456789abcdef0123456789abcdef";
 
-/** planner_list's merge: removals, then saves where the newest edit wins. */
-function applySync(state: { tasks: Task[]; full?: boolean }, save: Task[], remove: string[]): string[] {
+/**
+ * planner_list's merge: removals, then saves where the newest edit wins. The
+ * owner comes from the caller, never the browser: whoever adds a task, or
+ * starts it.
+ */
+function applySync(state: { tasks: Task[]; full?: boolean }, save: Task[], remove: string[], caller: string): string[] {
   const rejected: string[] = [];
   state.tasks = state.tasks.filter((task) => !remove.includes(task.id));
   for (const task of save) {
     const index = state.tasks.findIndex((saved) => saved.id === task.id);
     if (index === -1) {
       if (state.full) rejected.push(task.id);
-      else state.tasks.push({ ...task, title: task.title.trim() });
+      else state.tasks.push({ ...task, title: task.title.trim(), owner: caller });
     } else if (state.tasks[index].updatedAt <= task.updatedAt) {
-      state.tasks[index] = { ...task, createdAt: state.tasks[index].createdAt };
+      const old = state.tasks[index];
+      const started = task.doingAt != null && old.doingAt == null;
+      state.tasks[index] = { ...task, createdAt: old.createdAt, owner: started ? caller : old.owner };
     }
   }
   return rejected;
 }
+
+/** A shared space's people, as its sync lists them. */
+export const memberName = (id: string) => (id === ACCOUNT_ID ? "Alice Rossi" : id.slice(0, 4));
 
 /**
  * Who opens the page: "new" (never used prune here), "guest" (a returning
@@ -368,12 +377,13 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
         const remove: string[] = args.remove ?? [];
         state.syncs.push({ save, remove });
         const holder = space ?? state;
-        const rejected = applySync(holder, save, remove);
+        const rejected = applySync(holder, save, remove, caller);
         const spaces = [
           { id: caller, kind: "personal", name: "", people: 1, owner: true },
           ...state.groups.filter((g) => g.members.includes(caller)).map((g) => ({ id: g.id, kind: "group", name: g.name, people: g.members.length, owner: g.owner === caller })),
         ];
-        await send({ tasks: [...holder.tasks].sort((a, b) => b.createdAt - a.createdAt), rejected, spaces });
+        const people = space ? space.members.map((member) => ({ id: member, name: memberName(member), you: member === caller })) : [];
+        await send({ tasks: [...holder.tasks].sort((a, b) => b.createdAt - a.createdAt), rejected, spaces, people });
         return;
       }
       if (url.pathname !== "/rest/v1/rpc/planner_call") { await send({ error: "Unexpected fixture route" }, 404); return; }

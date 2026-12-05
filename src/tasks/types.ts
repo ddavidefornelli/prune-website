@@ -21,7 +21,20 @@ export interface Task {
   notes: string;
   /** How long the task takes on the calendar, in minutes (60 unless changed). */
   minutes: number;
+  /**
+   * When someone started it: with `done`, the task's stage (see TaskStage).
+   * Tasks saved before stages have no such field: they read as null.
+   */
+  doingAt: number | null;
+  /**
+   * Whose it is (a user id): whoever added it, or whoever started it. Set by
+   * the cloud; null until it answers, and for older tasks in shared spaces.
+   */
+  owner: string | null;
 }
+
+/** Not done, doing (someone started it), done. Only shared spaces show doing. */
+export type TaskStage = "todo" | "doing" | "done";
 
 /** This browser's list. */
 export interface SavedList {
@@ -40,6 +53,14 @@ export interface ListResponse {
   tasks: Task[];
   /** New tasks refused because the list is full. */
   rejected: string[];
+}
+
+/** Someone in a shared space, as its sync answers them: whose tasks are whose. */
+export interface Member {
+  id: string;
+  /** Their name, or the part of their email before the @; null without either. */
+  name: string | null;
+  you: boolean;
 }
 
 /**

@@ -17,7 +17,7 @@ import { DayEnd } from "./day-end.ts";
 import { ListSync } from "./list-sync.ts";
 import { TaskList } from "./task-list.ts";
 import { browserStorage, TaskStorage } from "./task-storage.ts";
-import type { ListResponse, Space, Task } from "./types.ts";
+import type { ListResponse, Member, Space, Task, TaskStage } from "./types.ts";
 
 /** Which space a ListState is, and what it tells the space switcher. */
 export interface ListOptions {
@@ -63,6 +63,8 @@ export class ListState {
   readonly account: Accessor<Account | null>;
   readonly erasing: Accessor<boolean>;
   readonly eraseError: Accessor<string>;
+  /** A shared space's people, from its last sync; empty in Personal. */
+  readonly members: Accessor<Member[]>;
 
   private readonly client: AccountClient;
   private readonly storage: TaskStorage;
@@ -96,6 +98,9 @@ export class ListState {
     const [account, setAccount] = createSignal<Account | null>(null);
     const [erasing, setErasing] = createSignal(false);
     const [eraseError, setEraseError] = createSignal("");
+    const [members, setMembers] = createSignal<Member[]>([], {
+      equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    });
     const [settling, setSettling] = createSignal<ReadonlySet<string>>(
       new Set(),
     );
@@ -110,6 +115,7 @@ export class ListState {
     this.setErasing = setErasing;
     this.eraseError = eraseError;
     this.setEraseError = setEraseError;
+    this.members = members;
     this.setSettling = setSettling;
     const view = createMemo(() => list().view(settling()));
     this.open = createMemo(() => view().open);
@@ -144,6 +150,7 @@ export class ListState {
           const response = ListState.response(body);
           const spaces = ListState.readSpaces(body);
           if (spaces) options.onSpaces?.(spaces);
+          setMembers(ListState.readMembers(body));
           return response;
         } catch (error) {
           await this.recover(error);
@@ -195,6 +202,32 @@ export class ListState {
           typeof space.owner === "boolean",
       )
       .map((space) => ({ ...space, people: Number(space.people) || 1 }));
+  }
+
+  /** A shared space's people in a sync's answer; none from an older backend. */
+  private static readMembers(value: unknown): Member[] {
+    const people = (value as { people?: unknown } | null)?.people;
+    if (!Array.isArray(people)) return [];
+    return people
+      .filter(
+        (person): person is Member =>
+          typeof person?.id === "string" &&
+          (person.name === null || typeof person.name === "string") &&
+          typeof person.you === "boolean",
+      )
+      .map(({ id, name, you }) => ({ id, name, you }));
+  }
+
+  /** A shared space shows stages (not done, doing, done) and whose each task is. */
+  get shared(): boolean {
+    return this.space !== null;
+  }
+
+  /** Someone in this space, by user id. */
+  member(id: string | null): Member | undefined {
+    return id === null
+      ? undefined
+      : this.members().find((member) => member.id === id);
   }
 
   /** Syncs now: someone else changed this space. */
@@ -250,6 +283,30 @@ export class ListState {
       this.settle(id);
       analytics.capture("task_completed");
     } else this.unsettle(id);
+  }
+
+  /**
+   * The next stage, in a shared space: not done → doing (the person who
+   * starts it owns it) → done → not done again.
+   */
+  step(id: string): void {
+    const task = this.list().find(id);
+    if (!task) return;
+    const next: Record<TaskStage, TaskStage> = {
+      todo: "doing",
+      doing: "done",
+      done: "todo",
+    };
+    const stage = next[TaskList.stage(task)];
+    const me = this.members().find((member) => member.you)?.id ?? null;
+    if (!this.change((list, now) => list.setStage(id, stage, now, me))) return;
+    if (stage === "done") {
+      this.settle(id);
+      analytics.capture("task_completed");
+    } else {
+      this.unsettle(id);
+      if (stage === "doing") analytics.capture("task_started");
+    }
   }
 
   /** Plans the task for the hour starting at `startAt` (today or later); null takes it off the calendar. */
