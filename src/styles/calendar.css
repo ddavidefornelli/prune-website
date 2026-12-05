@@ -126,7 +126,6 @@
   flex: none;
   gap: 2px;
   height: 44px;
-  border-top: 1px solid var(--line);
 }
 .calendar-step {
   display: grid;
@@ -183,7 +182,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-top: 1px solid var(--line);
   scrollbar-width: none;
 }
 .calendar-scroll::-webkit-scrollbar {
@@ -214,16 +212,10 @@
   display: grid;
   flex: 1;
   grid-template-columns: repeat(var(--columns), 1fr);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--line) 0 1px,
-    transparent 1px var(--hour-height)
-  );
 }
 .calendar-column {
   position: relative;
   min-width: 0;
-  border-left: 1px solid var(--line);
   cursor: pointer;
 }
 /* A day already gone: its plans show, nothing new goes on it. */
@@ -342,13 +334,12 @@
 }
 /* In Personal: a task planned in a group space, labelled with the group. */
 .calendar-item.is-elsewhere {
-  border: 1px solid var(--ink);
-  background: var(--bg);
+  background: var(--fill-strong);
   color: var(--ink);
   font-weight: 500;
 }
 .calendar-item.is-elsewhere.is-done {
-  border-color: var(--line-strong);
+  background: var(--fill);
   color: var(--muted);
   text-decoration: line-through;
 }
@@ -382,8 +373,7 @@
   display: grid;
   align-content: start;
   padding: 3px 6px;
-  border: 1.5px dashed var(--ink);
-  background: var(--bg);
+  background: var(--fill-strong);
   color: var(--ink);
   font-weight: 600;
   pointer-events: none;
@@ -510,15 +500,15 @@
   width: 100%;
   min-height: 88px;
   padding: 10px 12px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius-small);
-  background: none;
+  background: var(--fill);
   font-size: var(--text-small);
   line-height: 1.45;
   resize: vertical;
 }
 .calendar-notes:focus {
-  border-color: var(--ink);
+  background: var(--fill-strong);
   outline: none;
 }
 .calendar-notes::placeholder {
@@ -550,9 +540,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
 }
 .calendar-links svg {
   flex: none;
@@ -568,7 +555,13 @@
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  border-top: 1px solid var(--line);
+  margin: 4px 0;
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-small);
+}
+/* While typing: the same soft fill as naming a new folder. */
+.calendar-new:focus-within {
+  background: var(--fill);
 }
 .calendar-new-input {
   flex: 1;
@@ -588,16 +581,12 @@
 .calendar-new-input:focus-visible {
   outline: none;
 }
-.calendar-new:focus-within {
-  border-top-color: var(--ink);
-}
 .calendar-new-add {
   display: grid;
   place-items: center;
   flex: none;
   width: var(--tap);
   height: var(--tap);
-  margin-right: -10px;
   padding: 0;
   border: 0;
   background: none;

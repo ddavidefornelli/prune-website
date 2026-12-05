@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { FILE_LIMITS } from "../constants";
 import { FileTree } from "../file-tree";
 import type { FilesState } from "../files-state";
@@ -41,6 +41,26 @@ export function SpaceFiles(props: { files: FilesState }) {
       .tree()
       .files.find((file) => file.id === previewing());
   let input!: HTMLInputElement;
+  let newForm: HTMLFormElement | undefined;
+  let newToggle: HTMLButtonElement | undefined;
+
+  function stopNaming(): void {
+    setNaming(false);
+    setName("");
+  }
+
+  // A press anywhere outside the new-folder row drops it (the toggle button
+  // handles itself, so it doesn't close and reopen).
+  createEffect(() => {
+    if (!naming()) return;
+    const press = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (newForm?.contains(target) || newToggle?.contains(target)) return;
+      stopNaming();
+    };
+    document.addEventListener("pointerdown", press, true);
+    onCleanup(() => document.removeEventListener("pointerdown", press, true));
+  });
 
   const uploadsHere = () =>
     files()
@@ -55,8 +75,7 @@ export function SpaceFiles(props: { files: FilesState }) {
   async function createFolder(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (await files().createFolder(name())) {
-      setName("");
-      setNaming(false);
+      stopNaming();
     }
   }
 
@@ -120,7 +139,8 @@ export function SpaceFiles(props: { files: FilesState }) {
               class="files-action"
               aria-label="New folder"
               aria-expanded={naming()}
-              onClick={() => setNaming(!naming())}
+              ref={(element) => (newToggle = element)}
+              onClick={() => (naming() ? stopNaming() : setNaming(true))}
             >
               <NewFolderIcon />
             </button>
@@ -150,18 +170,22 @@ export function SpaceFiles(props: { files: FilesState }) {
       </div>
 
       <Show when={naming()}>
-        <form class="files-new" onSubmit={(event) => void createFolder(event)}>
+        <form
+          ref={(element) => (newForm = element)}
+          class="files-new"
+          onSubmit={(event) => void createFolder(event)}
+        >
           <FolderIcon />
           <input
             ref={(element) => queueMicrotask(() => element.focus())}
-            aria-label="Folder name"
-            placeholder="Folder name"
+            aria-label="New folder name"
+            placeholder="New folder name"
             maxLength={FILE_LIMITS.folderNameLength}
             enterkeyhint="done"
             value={name()}
             onInput={(event) => setName(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Escape") setNaming(false);
+              if (event.key === "Escape") stopNaming();
             }}
           />
           <button type="submit" class="text-button" disabled={!name().trim()}>

@@ -78,8 +78,9 @@
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding-left: 2px;
-  border-bottom: 1px solid var(--line);
+  margin: 4px 0;
+  padding: 0 4px 0 12px;
+  border-radius: var(--radius-small);
   color: var(--muted);
 }
 .files-new input {
@@ -91,6 +92,14 @@
   background: none;
   color: var(--ink);
   font-size: var(--text);
+}
+/* While naming: the row reads as being typed into, like the task editor. */
+.files-new:focus-within {
+  background: var(--fill);
+  color: var(--ink);
+}
+.files-new input {
+  caret-color: var(--ink);
 }
 .files-new input::placeholder {
   color: var(--muted);
@@ -106,7 +115,6 @@
 .file-row {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--line);
 }
 .file-open {
   display: flex;
@@ -171,11 +179,6 @@
   .files-action:hover,
   .file-more:hover {
     color: var(--ink);
-  }
-  .file-open:hover .file-name {
-    text-decoration: underline;
-    text-decoration-color: var(--faint);
-    text-underline-offset: 3px;
   }
 }
 
@@ -285,8 +288,7 @@
 }
 .preview[data-kind="text"] {
   place-items: stretch;
-  background: none;
-  border: 1px solid var(--line);
+  background: var(--fill);
 }
 .preview-blank {
   display: grid;
