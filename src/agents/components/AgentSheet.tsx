@@ -1,5 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
 import { Dialog } from "../../components/Dialog";
+import { SheetHeader } from "../../components/SheetHeader";
 import { PrivacyPolicyButton } from "../../components/PrivacyPolicyButton";
 import type { AgentState, NewAgent } from "../agent-state";
 import { AGENT_APPS, AGENTS, MCP_URL } from "../constants";
@@ -21,18 +22,11 @@ export function AgentSheet(props: { agents: AgentState }) {
         }
       >
         <div class="sheet-body">
-          <header class="sheet-header">
-            <button
-              type="button"
-              class="sheet-close"
-              aria-label="Close"
-              onClick={() => props.agents.close()}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 7l10 10M17 7L7 17" />
-              </svg>
-            </button>
-          </header>
+          <SheetHeader onClose={() => props.agents.close()}>
+            <h2 class="sheet-heading">
+              {props.agents.made()?.name ?? "AI agents"}
+            </h2>
+          </SheetHeader>
           <Show
             when={props.agents.made()}
             fallback={<Overview agents={props.agents} />}
@@ -61,7 +55,6 @@ function Overview(props: { agents: AgentState }) {
   const app = () => AGENT_APPS.find((a) => a.id === appId()) ?? AGENT_APPS[0]!;
   return (
     <div class="agents">
-      <h2>AI agents</h2>
       <p class="helper-note">Let your AI read and manage your tasks.</p>
       <div class="agent-apps" role="tablist" aria-label="App">
         <For each={AGENT_APPS}>
@@ -157,7 +150,7 @@ function KeyForm(props: { agents: AgentState }) {
   const full = () => props.agents.agents().length >= AGENTS.max;
   return (
     <form
-      class="helper-field"
+      class="sheet-field"
       onSubmit={(event) => {
         event.preventDefault();
         void props.agents.create(name()).then(() => setName(""));
@@ -174,7 +167,7 @@ function KeyForm(props: { agents: AgentState }) {
       />
       <button
         type="submit"
-        class="secondary-button"
+        class="sheet-field-action"
         disabled={props.agents.busy() || full()}
       >
         Make key
@@ -202,7 +195,7 @@ function CopyField(props: {
   return (
     <label class="agent-field">
       <span>{props.label}</span>
-      <span class="helper-field">
+      <span class="sheet-field">
         <input
           readOnly
           value={props.value}
@@ -210,7 +203,7 @@ function CopyField(props: {
         />
         <button
           type="button"
-          class="primary-button"
+          class="sheet-field-action"
           data-autofocus={props.autofocus ? "" : undefined}
           aria-label={`Copy ${props.label}`}
           onClick={() => void copy()}
@@ -226,7 +219,6 @@ function CopyField(props: {
 function NewKey(props: { agents: AgentState; made: NewAgent }) {
   return (
     <div class="agents">
-      <h2>{props.made.name}</h2>
       <p class="helper-note">
         Add the address as an MCP server and send the key as a header:
         Authorization: Bearer &lt;key&gt;. The key is shown only once.

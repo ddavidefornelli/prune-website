@@ -8,25 +8,13 @@ import {
   Switch,
 } from "solid-js";
 import { Dialog } from "../../components/Dialog";
+import { SheetHeader } from "../../components/SheetHeader";
 import { PrivacyPolicyButton } from "../../components/PrivacyPolicyButton";
 import { SHARE, SPACES } from "../constants";
 import { SpaceState } from "../space-state";
 import type { ShareFlow, ShareState } from "../share-state";
 import type { Person } from "../types";
 import { SignInForm } from "./SignInForm";
-
-/** Two list cards, one behind the other: a list more than one person keeps. */
-const Illustration = () => (
-  <svg class="helper-illustration" viewBox="0 0 160 112" aria-hidden="true">
-    <rect x="44" y="8" width="88" height="76" rx="14" class="is-faint" />
-    <rect x="28" y="26" width="88" height="78" rx="14" class="is-card" />
-    <circle cx="50" cy="50" r="7" />
-    <path d="M46.5 50.5l2.6 2.6 5-5.4" />
-    <path d="M66 50h34" />
-    <circle cx="50" cy="76" r="7" />
-    <path d="M66 76h26" />
-  </svg>
-);
 
 /** Share: sign in, copy the link. Also where a link brings the person it was sent to. */
 export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
@@ -46,18 +34,18 @@ export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
           }
         >
           <div class="sheet-body">
-            <header class="sheet-header">
-              <button
-                type="button"
-                class="sheet-close"
-                aria-label="Close"
-                onClick={() => props.share.close()}
+            <SheetHeader onClose={() => props.share.close()}>
+              <Show
+                when={flow().step === "link"}
+                fallback={
+                  <Show when={title(flow())}>
+                    {(text) => <h2 class="sheet-heading">{text()}</h2>}
+                  </Show>
+                }
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M7 7l10 10M17 7L7 17" />
-                </svg>
-              </button>
-            </header>
+                <SpaceName share={props.share} spaces={props.spaces} />
+              </Show>
+            </SheetHeader>
             <Switch>
               <Match when={flow().step === "loading"}>
                 <p class="helper-status" role="status">
@@ -79,16 +67,8 @@ export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
               <Match when={flow().step === "start"}>
                 <Start share={props.share} />
               </Match>
-              <Match when={flow().step === "link" && flow()}>
-                {(step) => (
-                  <Link
-                    share={props.share}
-                    spaces={props.spaces}
-                    joined={
-                      (step() as Extract<ShareFlow, { step: "link" }>).joined
-                    }
-                  />
-                )}
+              <Match when={flow().step === "link"}>
+                <Link share={props.share} spaces={props.spaces} />
               </Match>
             </Switch>
             <Show when={props.share.error()}>
@@ -103,27 +83,29 @@ export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
   );
 }
 
+/** The sheet's title; the link step's is the space's own name, editable. */
+function title(flow: ShareFlow): string | null {
+  switch (flow.step) {
+    case "sign_in":
+      return flow.joining ? "Join" : flow.creating ? "New space" : "Share";
+    case "create":
+      return "New space";
+    case "start":
+      return "Share";
+    default:
+      return null;
+  }
+}
+
 function SignIn(props: {
   share: ShareState;
   flow: Extract<ShareFlow, { step: "sign_in" }>;
 }) {
   return (
-    <div class="helper-sign-in">
-      <Illustration />
-      <h2>
-        {props.flow.joining
-          ? "Join a shared list"
-          : props.flow.creating
-            ? "New space"
-            : "Share this list"}
-      </h2>
-      <p class="helper-note">
-        {props.flow.joining
-          ? "Someone shared a list with you. Sign in to open it. Your own tasks stay in Personal."
-          : props.flow.creating
-            ? "Sign in to make spaces. Your list comes with you."
-            : "Sign in, then send the link. Whoever opens it and signs in edits this list with you."}
-      </p>
+    <div class="sheet-stack">
+      <Show when={props.flow.joining}>
+        <p class="helper-note">Sign in to open the shared list.</p>
+      </Show>
       <SignInForm
         busy={props.share.busy()}
         onGoogle={() => void props.share.google()}
@@ -137,80 +119,66 @@ function SignIn(props: {
   );
 }
 
-/** The + beside Spaces: a new, empty space under this name. */
-function Create(props: { share: ShareState }) {
+/** A name, then one button: making a space, or sharing Personal. */
+function NameForm(props: {
+  share: ShareState;
+  note?: string;
+  action: string;
+  onSubmit: (name: string) => void;
+}) {
   const [name, setName] = createSignal("");
   return (
     <form
-      class="helper-sign-in"
+      class="sheet-stack"
       onSubmit={(event) => {
         event.preventDefault();
-        void props.share.createSpace(name());
+        props.onSubmit(name());
       }}
     >
-      <Illustration />
-      <h2>New space</h2>
-      <p class="helper-note">
-        A separate list. Share its link to edit it with others.
-      </p>
-      <div class="helper-field">
-        <input
-          data-autofocus=""
-          aria-label="Name"
-          placeholder={SPACES.groupName}
-          maxLength={SPACES.nameLength}
-          enterkeyhint="go"
-          value={name()}
-          onInput={(event) => setName(event.currentTarget.value)}
-        />
-        <button
-          type="submit"
-          class="primary-button"
-          disabled={props.share.busy()}
-        >
-          Create
-        </button>
-      </div>
+      <Show when={props.note}>
+        <p class="helper-note">{props.note}</p>
+      </Show>
+      <input
+        class="sheet-input"
+        data-autofocus=""
+        aria-label="Name"
+        placeholder={SPACES.groupName}
+        maxLength={SPACES.nameLength}
+        enterkeyhint="go"
+        value={name()}
+        onInput={(event) => setName(event.currentTarget.value)}
+      />
+      <button
+        type="submit"
+        class="primary-button is-wide"
+        disabled={props.share.busy()}
+      >
+        {props.action}
+      </button>
     </form>
+  );
+}
+
+/** The + beside Spaces: a new, empty space under this name. */
+function Create(props: { share: ShareState }) {
+  return (
+    <NameForm
+      share={props.share}
+      action="Create"
+      onSubmit={(name) => void props.share.createSpace(name)}
+    />
   );
 }
 
 /** Sharing Personal: what is in it becomes a new shared space, under this name. */
 function Start(props: { share: ShareState }) {
-  const [name, setName] = createSignal("");
   return (
-    <form
-      class="helper-sign-in"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void props.share.create(name());
-      }}
-    >
-      <Illustration />
-      <h2>Share this list</h2>
-      <p class="helper-note">
-        Your tasks move to a new shared space. Personal starts fresh, just for
-        you.
-      </p>
-      <div class="helper-field">
-        <input
-          data-autofocus=""
-          aria-label="Name"
-          placeholder={SPACES.groupName}
-          maxLength={SPACES.nameLength}
-          enterkeyhint="go"
-          value={name()}
-          onInput={(event) => setName(event.currentTarget.value)}
-        />
-        <button
-          type="submit"
-          class="primary-button"
-          disabled={props.share.busy()}
-        >
-          Create link
-        </button>
-      </div>
-    </form>
+    <NameForm
+      share={props.share}
+      note="Your tasks move to a new shared space."
+      action="Create link"
+      onSubmit={(name) => void props.share.create(name)}
+    />
   );
 }
 
@@ -218,12 +186,39 @@ function Start(props: { share: ShareState }) {
 const initial = (person: Person) =>
   (person.name ?? person.email ?? "?").trim().charAt(0).toUpperCase() || "?";
 
-function Link(props: {
-  share: ShareState;
-  spaces: SpaceState;
-  joined: boolean;
-}) {
+/** The link step's title: the space's name, which anyone in it can change. */
+function SpaceName(props: { share: ShareState; spaces: SpaceState }) {
+  return (
+    <Show
+      when={props.spaces.open()?.kind === "group" && props.spaces.open()}
+      fallback={
+        <h2 class="sheet-heading">{SpaceState.label(props.spaces.open())}</h2>
+      }
+    >
+      {(group) => (
+        <input
+          class="sheet-heading share-title"
+          aria-label="Name"
+          value={group().name}
+          placeholder={SPACES.groupName}
+          maxLength={SPACES.nameLength}
+          enterkeyhint="done"
+          onChange={(event) =>
+            void props.share.rename(event.currentTarget.value)
+          }
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function Link(props: { share: ShareState; spaces: SpaceState }) {
   const [copied, setCopied] = createSignal(false);
+  // Only when the browser will not copy: the link, to copy by hand.
+  const [manual, setManual] = createSignal(false);
   const space = () => props.spaces.open();
   // Who is in it: on opening, and again whenever someone joins or leaves.
   createEffect(
@@ -234,54 +229,37 @@ function Link(props: {
   );
 
   async function copy(): Promise<void> {
-    if (!(await props.share.copy())) return;
+    if (!(await props.share.copy())) {
+      setManual(true);
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), SHARE.copiedMs);
   }
 
   return (
-    <div class="helper-sign-in">
-      <Illustration />
-      <h2>{props.joined ? "You're in" : SpaceState.label(space())}</h2>
-      <p class="helper-note">
-        {props.joined
-          ? `You joined ${SpaceState.label(space())}. What anyone adds or ticks shows up for everyone, right away.`
-          : "Anyone with this link can sign in and edit this space with you."}
-      </p>
-      <div class="helper-field">
+    <div class="sheet-stack">
+      <button
+        type="button"
+        class="primary-button is-wide"
+        data-autofocus=""
+        onClick={() => void copy()}
+      >
+        {copied() ? "Copied" : "Copy link"}
+      </button>
+      <Show when={manual()}>
         <input
+          class="sheet-input share-link"
           readOnly
           aria-label="Link"
           value={props.share.link()}
+          ref={(element) => queueMicrotask(() => element.select())}
           onFocus={(event) => event.currentTarget.select()}
         />
-        <button
-          type="button"
-          class="primary-button"
-          data-autofocus=""
-          onClick={() => void copy()}
-        >
-          {copied() ? "Copied" : "Copy link"}
-        </button>
-      </div>
+      </Show>
       <Show when={space()?.kind === "group" && space()}>
         {(group) => (
           <>
-            <label class="share-name">
-              <span>Name</span>
-              <input
-                value={group().name}
-                placeholder={SPACES.groupName}
-                maxLength={SPACES.nameLength}
-                enterkeyhint="done"
-                onChange={(event) =>
-                  void props.share.rename(event.currentTarget.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-              />
-            </label>
             <section class="share-people" aria-label="People">
               <p class="share-people-title">
                 {group().people === 1
@@ -312,16 +290,14 @@ function Link(props: {
                 </For>
               </ul>
             </section>
-            <div class="share-status">
-              <button
-                type="button"
-                class="text-button is-danger"
-                disabled={props.share.busy()}
-                onClick={() => void props.share.leave()}
-              >
-                {group().owner ? "Delete space" : "Leave space"}
-              </button>
-            </div>
+            <button
+              type="button"
+              class="sheet-row is-danger"
+              disabled={props.share.busy()}
+              onClick={() => void props.share.leave()}
+            >
+              {group().owner ? "Delete space" : "Leave space"}
+            </button>
           </>
         )}
       </Show>

@@ -457,13 +457,97 @@
   }
 }
 .sheet-body {
-  padding: 4px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  padding: 8px var(--gutter) calc(24px + env(safe-area-inset-bottom));
 }
 .sheet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  margin-bottom: 8px;
+}
+/* A sheet's title: the same type as the list's own title. */
+.sheet-heading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--title);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+input.sheet-heading {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+}
+input.sheet-heading:focus {
+  outline: none;
+}
+input.sheet-heading::placeholder {
+  color: var(--faint);
+}
+.sheet-stack {
+  display: grid;
+  gap: 12px;
+}
+/* Fields: soft fills, no lines. An action can sit inside, on the right. */
+.sheet-input,
+.sheet-field {
+  width: 100%;
   min-height: 52px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill);
+  transition: background-color 0.15s var(--ease);
+}
+.sheet-input {
+  padding: 0 16px;
+  font-size: var(--text);
+}
+.sheet-input:focus,
+.sheet-field:focus-within {
+  outline: none;
+  background: var(--fill-strong);
+}
+.sheet-field {
+  display: flex;
+  align-items: center;
+}
+.sheet-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 0 0 16px;
+  border: 0;
+  background: none;
+  font-size: var(--text);
+}
+.sheet-field input:focus {
+  outline: none;
+}
+.sheet-field-action {
+  flex: none;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.sheet-field-action:disabled {
+  color: var(--faint);
+}
+.share-link {
+  color: var(--muted);
+  font-size: var(--text-small);
 }
 
 .sheet-close {
@@ -476,6 +560,13 @@
   border: 0;
   background: none;
   color: var(--muted);
+}
+.sheet-close {
+  border-radius: 50%;
+}
+.sheet-close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
 }
 .sheet-close svg {
   width: 20px;
@@ -519,12 +610,12 @@
 }
 @media (min-width: 640px) {
   .sheet {
-    width: 24rem;
+    width: 26rem;
     margin: auto;
     border-radius: 20px;
   }
   .sheet-body {
-    padding-bottom: 16px;
+    padding: 12px 28px 28px;
   }
 }
 
@@ -659,7 +750,6 @@
   height: 18px;
 }
 .helper-choose,
-.helper-sign-in,
 .helper-answer {
   display: grid;
   gap: 12px;
@@ -669,8 +759,7 @@
   color: var(--muted);
   font-size: var(--text-tiny);
 }
-.helper-question,
-.helper-sign-in h2 {
+.helper-question {
   margin: 0;
   font-size: 22px;
   line-height: 1.25;
@@ -745,9 +834,13 @@
   background: var(--fill);
 }
 .primary-button.is-wide {
+  display: grid;
+  place-items: center;
   width: 100%;
-  min-height: 50px;
+  min-height: 52px;
+  border-radius: var(--radius);
   font-size: var(--text);
+  text-decoration: none;
 }
 .helper-field {
   display: flex;
@@ -767,48 +860,13 @@
   outline: none;
   background: var(--fill-strong);
 }
-.helper-sign-in {
-  justify-items: stretch;
-  text-align: center;
-}
-.helper-illustration {
-  justify-self: center;
-  width: 160px;
-  height: 112px;
-  margin: 4px 0 4px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.helper-illustration .is-faint {
-  stroke: var(--faint);
-}
-.helper-illustration .is-spark {
-  stroke-width: 2.25;
-  animation: helper-twinkle 2.4s var(--ease) infinite;
-  transform-origin: 132px 32px;
-}
-@keyframes helper-twinkle {
-  50% {
-    opacity: 0.35;
-  }
-}
 .helper-note {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
 }
-.helper-sign-in .helper-field,
-.helper-sign-in .helper-note {
-  text-align: left;
-}
-.helper-illustration .is-card {
-  fill: var(--bg);
-}
 .share-terms {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: var(--text-tiny);
 }
@@ -827,15 +885,6 @@
   gap: 12px;
   padding-top: 4px;
   text-align: left;
-}
-.helper-or {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-tiny);
 }
 .helper-failed {
   display: grid;
@@ -1173,8 +1222,7 @@
   margin: 0;
   font-size: 28px;
 }
-.connect-card .helper-field,
-.connect-card .helper-or {
+.connect-card .sheet-field {
   text-align: left;
 }
 .connect-mark {

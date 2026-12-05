@@ -64,6 +64,8 @@ export const SHARE = {
   tokenPattern: /^[0-9a-f]{32}$/i,
   /** How long "Copied" shows on the button. */
   copiedMs: 1500,
+  /** A copy the browser has not finished by now counts as refused: the link shows instead. */
+  copyTimeoutMs: 2000,
 } as const;
 
 /** Spaces (see planner_list): names on screen and the server's limits. */

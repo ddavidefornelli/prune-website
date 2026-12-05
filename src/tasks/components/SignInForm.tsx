@@ -26,12 +26,11 @@ export function SignInForm(props: {
       >
         Continue with Google
       </button>
-      <p class="helper-or">or</p>
       <Show
         when={sent()}
         fallback={
           <form
-            class="helper-field"
+            class="sheet-field"
             onSubmit={async (event) => {
               event.preventDefault();
               if (await props.onSendCode(email())) setSent(true);
@@ -49,7 +48,7 @@ export function SignInForm(props: {
             />
             <button
               type="submit"
-              class="secondary-button"
+              class="sheet-field-action"
               disabled={!email().trim() || props.busy}
             >
               Send code
@@ -59,7 +58,7 @@ export function SignInForm(props: {
       >
         <p class="helper-note">We sent a code to {email().trim()}.</p>
         <form
-          class="helper-field"
+          class="sheet-field"
           onSubmit={(event) => {
             event.preventDefault();
             props.onVerify(email(), code());
@@ -79,7 +78,7 @@ export function SignInForm(props: {
           />
           <button
             type="submit"
-            class="secondary-button"
+            class="sheet-field-action"
             disabled={code().replace(/\D/g, "").length < 6 || props.busy}
           >
             Sign in

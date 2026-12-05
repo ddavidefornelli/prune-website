@@ -217,10 +217,18 @@ export class ShareState {
     });
   }
 
-  /** Copies the link; false when the browser would not (it stays selectable). */
+  /** Copies the link; false when the browser would not, or not in time (the sheet then shows it). */
   async copy(): Promise<boolean> {
     try {
-      await navigator.clipboard.writeText(this.link());
+      await Promise.race([
+        navigator.clipboard.writeText(this.link()),
+        new Promise((_, reject) =>
+          setTimeout(
+            () => reject(new Error("Copy timed out")),
+            SHARE.copyTimeoutMs,
+          ),
+        ),
+      ]);
       analytics.capture("share_link_copied");
       return true;
     } catch {
