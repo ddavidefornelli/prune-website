@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import type { ListState } from "../list-state";
 import { TaskItem } from "./TaskItem";
+import { ListMotion } from "../../shared/list-motion";
 
 /** Finished tasks, folded away under one line until asked for. */
 export function DoneTasks(props: { state: ListState }) {
@@ -34,7 +35,12 @@ export function DoneTasks(props: { state: ListState }) {
           </Show>
         </div>
         <Show when={open()}>
-          <ul id="done-tasks" class="tasks" aria-label="Done tasks">
+          <ul
+            ref={ListMotion.attach}
+            id="done-tasks"
+            class="tasks"
+            aria-label="Done tasks"
+          >
             <For each={props.state.doneIds()}>
               {(id) => <TaskItem id={id} state={props.state} />}
             </For>

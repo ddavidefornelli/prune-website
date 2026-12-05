@@ -137,7 +137,12 @@
   font-size: var(--text-small);
 }
 
+/* Positioned: sections and rows measure their place from here (ListMotion). */
+.list {
+  position: relative;
+}
 .tasks {
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;

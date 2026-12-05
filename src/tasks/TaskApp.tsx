@@ -30,6 +30,7 @@ import { ListState } from "./list-state";
 import { ShareState } from "./share-state";
 import { SpaceState } from "./space-state";
 import { browserStorage } from "./task-storage";
+import { ListMotion } from "../shared/list-motion";
 
 /** Personal's key for the keyed view below (a group space's is its id). */
 const PERSONAL = "personal";
@@ -179,7 +180,7 @@ function SpaceView(props: {
 
   return (
     <>
-      <main class="list">
+      <main ref={ListMotion.follow} class="list">
         <h1 class="visually-hidden">{SpaceState.label(props.spaces.open())}</h1>
         <Calendar calendar={calendar} list={state} drag={drag} />
         <AddTask onAdd={(title) => state.add(title)} />
@@ -188,7 +189,7 @@ function SpaceView(props: {
             {state.notice()}
           </p>
         </Show>
-        <ul class="tasks" aria-label="To do">
+        <ul ref={ListMotion.attach} class="tasks" aria-label="To do">
           <For each={state.todayIds()}>
             {(id) => (
               <TaskItem id={id} state={state} helper={helper} drag={drag} />

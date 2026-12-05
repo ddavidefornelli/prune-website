@@ -10,10 +10,6 @@
   border-radius: var(--radius);
   background: var(--bg);
   overflow: hidden;
-  transition: box-shadow 0.3s var(--ease);
-}
-.calendar.is-dragging {
-  box-shadow: var(--shadow);
 }
 
 .calendar-strip {
@@ -180,6 +176,9 @@
 .calendar-scroll {
   flex: 1;
   min-height: 0;
+  /* Its size comes from the body: while the body's height animates, the
+     hours inside are laid out and painted on their own, not with the page. */
+  contain: strict;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;

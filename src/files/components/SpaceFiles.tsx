@@ -14,6 +14,7 @@ import {
   NewFolderIcon,
   UploadIcon,
 } from "./icons";
+import { ListMotion } from "../../shared/list-motion";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
@@ -195,7 +196,7 @@ export function SpaceFiles(props: { files: FilesState }) {
         </p>
       </Show>
 
-      <ul class="files-rows">
+      <ul ref={ListMotion.attach} class="files-rows">
         <For each={files().folders()}>
           {(folder) => (
             <li class="file-row">
