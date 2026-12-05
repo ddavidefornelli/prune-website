@@ -1,8 +1,10 @@
 import { ErrorBoundary, Match, Switch } from "solid-js";
 import { ConnectState } from "./agents/connect-state";
 import { ConnectPage } from "./agents/components/ConnectPage";
+import { AboutPage } from "./components/AboutPage";
 import { PRIVACY_PATH, PrivacyPage } from "./components/PrivacyPolicyButton";
 import { Unsubscribe, UnsubscribeRequest } from "./components/Unsubscribe";
+import { ABOUT_PATH } from "./shared/about-page";
 import { TaskApp } from "./tasks/TaskApp";
 
 export default function App() {
@@ -25,6 +27,9 @@ export default function App() {
       >
         <Match when={PRIVACY_PATH.test(location.pathname)}>
           <PrivacyPage />
+        </Match>
+        <Match when={ABOUT_PATH.test(location.pathname)}>
+          <AboutPage />
         </Match>
         <Match when={ConnectState.path.test(location.pathname)}>
           <ConnectPage />

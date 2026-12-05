@@ -9,16 +9,20 @@ import {
 
 /** Every path that answers with the app's one HTML document. */
 export const DOCUMENT_ROUTES = {
-  /** Vercel route source for documents that must never be cached: "/", /index.html, /login and /privacy. */
-  noStore: "^/(?:index\\.html|login/?|connect/?|privacy/?)?$",
+  /** Vercel route source for documents that must never be cached: "/", /index.html, /login, /privacy and /about. */
+  noStore: "^/(?:index\\.html|login/?|connect/?|privacy/?|about/?)?$",
   /** Vercel route source rewritten to /index.html: sign-in's return and an AI agent's "Allow" page. */
   rewrite: "^/(?:login|connect)/?$",
   /** Vercel route source for the terms and privacy page, served as its own static document. */
   privacy: "^/privacy/?$",
   /** The privacy page's file: index.html with the notice as static text. */
   privacyFile: "/privacy.html",
+  /** Vercel route source for the public about page (the OAuth consent screen's home page). */
+  about: "^/about/?$",
+  /** The about page's file: index.html with what prune is as static text. */
+  aboutFile: "/about.html",
   /** The aliases hosted checks fetch besides "/". */
-  aliases: ["/login", "/login/", "/privacy", "/privacy/", "/index.html"],
+  aliases: ["/login", "/login/", "/privacy", "/privacy/", "/about", "/about/", "/index.html"],
 } as const;
 
 /**

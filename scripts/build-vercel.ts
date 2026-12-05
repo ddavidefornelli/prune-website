@@ -35,6 +35,7 @@ export function buildVercel(source = "dist", destination = ".vercel/output"): vo
       { src: IMMUTABLE_ASSETS.route, headers: { "Cache-Control": IMMUTABLE_ASSETS.cacheControl }, continue: true },
       { src: DOCUMENT_ROUTES.rewrite, dest: "/index.html" },
       { src: DOCUMENT_ROUTES.privacy, dest: DOCUMENT_ROUTES.privacyFile },
+      { src: DOCUMENT_ROUTES.about, dest: DOCUMENT_ROUTES.aboutFile },
       ...AGENT_PROXY.routes(backend),
       { handle: "filesystem" },
     ],

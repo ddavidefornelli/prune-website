@@ -57,6 +57,9 @@ export function MenuSheet(props: {
           >
             AI agents
           </button>
+          <a class="sheet-row" href="/about">
+            About prune
+          </a>
           <PrivacyPolicyButton label="Terms & Privacy" />
           <button type="button" class="sheet-row" onClick={openCookieSettings}>
             Cookie settings

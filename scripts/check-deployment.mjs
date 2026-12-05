@@ -42,7 +42,7 @@ export async function checkDeployment(output = ".vercel/output", onResult = () =
     if (route.handle === "filesystem" && Object.keys(route).length === 1) return route;
     if (typeof route.src !== "string" || Object.keys(route).some((key) => !["src", "headers", "continue", "dest"].includes(key))
       || (route.continue !== undefined && route.continue !== true)
-      || (route.dest !== undefined && !["/index.html", DOCUMENT_ROUTES.privacyFile].includes(route.dest) && !(proxied(route) && Object.keys(route).length === 2))
+      || (route.dest !== undefined && !["/index.html", DOCUMENT_ROUTES.privacyFile, DOCUMENT_ROUTES.aboutFile].includes(route.dest) && !(proxied(route) && Object.keys(route).length === 2))
       || (route.headers !== undefined && (!route.headers || typeof route.headers !== "object" || Array.isArray(route.headers) || Object.values(route.headers).some((value) => typeof value !== "string")))) {
       throw new Error("Unsupported deployment route; review its security semantics before publishing.");
     }

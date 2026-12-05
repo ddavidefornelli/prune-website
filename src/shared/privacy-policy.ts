@@ -85,6 +85,6 @@ export const HOME_PAGE_HTML = [
   "<h1>prune</h1>",
   "<p>A minimal to-do list with no sign-up: open it and type. Your list is saved in your browser and backed up, and you can plan tasks on a calendar.</p>",
   "<p>Sign in with Google or an emailed code only to share a list with other people.</p>",
-  '<p><a href="/privacy">Terms &amp; Privacy</a></p>',
+  '<p><a href="/about">About prune</a> · <a href="/privacy">Terms &amp; Privacy</a></p>',
   "</main>",
 ].join("");

@@ -490,6 +490,9 @@
   font-weight: 400;
   text-align: left;
 }
+a.sheet-row {
+  text-decoration: none;
+}
 .sheet-row.is-danger {
   color: var(--danger);
 }

@@ -5,10 +5,12 @@ import {
   HOME_PAGE_HTML,
   policyPageHtml,
 } from "../src/shared/privacy-policy.ts";
+import { aboutPageHtml } from "../src/shared/about-page.ts";
 import { DOCUMENT_ROUTES, hardenHtml } from "./security-policy.ts";
 
 const DOCUMENT = new RegExp(DOCUMENT_ROUTES.noStore);
 const PRIVACY = new RegExp(DOCUMENT_ROUTES.privacy);
+const ABOUT = new RegExp(DOCUMENT_ROUTES.about);
 const ROOT = '<div id="root"></div>';
 
 /**
@@ -68,6 +70,11 @@ export function productionCsp(apiOrigin: string | null): Plugin {
         });
         this.emitFile({
           type: "asset",
+          fileName: DOCUMENT_ROUTES.aboutFile.slice(1),
+          source: withStaticText(hardened.html, aboutPageHtml()),
+        });
+        this.emitFile({
+          type: "asset",
           fileName: "security-headers.json",
           source: JSON.stringify(hardened.headers, null, 2),
         });
@@ -98,6 +105,9 @@ export function productionCsp(apiOrigin: string | null): Plugin {
       const privacyHtml = readFileSync(
         resolve(outDir, DOCUMENT_ROUTES.privacyFile.slice(1)),
       );
+      const aboutHtml = readFileSync(
+        resolve(outDir, DOCUMENT_ROUTES.aboutFile.slice(1)),
+      );
       server.middlewares.use((request, response, next) => {
         for (const [name, value] of Object.entries(headers))
           response.setHeader(name, String(value));
@@ -110,7 +120,11 @@ export function productionCsp(apiOrigin: string | null): Plugin {
           // overwrite Cache-Control with no-cache rather than no-store.
           response.setHeader("Cache-Control", "no-store");
           response.setHeader("Content-Type", "text/html; charset=utf-8");
-          const page = PRIVACY.test(path) ? privacyHtml : html;
+          const page = PRIVACY.test(path)
+            ? privacyHtml
+            : ABOUT.test(path)
+              ? aboutHtml
+              : html;
           response.end(request.method === "HEAD" ? undefined : page);
           return;
         }

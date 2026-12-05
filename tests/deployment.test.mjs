@@ -8,7 +8,7 @@ import { buildVercel } from "../scripts/build-vercel.ts";
 import { checkDeployment } from "../scripts/check-deployment.mjs";
 import { IMMUTABLE_ASSETS, hardenHtml } from "../scripts/security-policy.ts";
 
-const paths = ["/", "/login", "/login/", "/privacy", "/privacy/", "/index.html"];
+const paths = ["/", "/login", "/login/", "/privacy", "/privacy/", "/about", "/about/", "/index.html"];
 const origin = "https://deployment-fixture.supabase.co";
 const script = "console.log('trusted application');";
 const css = "body { color: white; }";
@@ -25,6 +25,7 @@ function fixture(t) {
   for (const [name, bytes] of assets) writeFileSync(join(source, name), bytes);
   writeFileSync(join(source, "index.html"), built.html);
   writeFileSync(join(source, "privacy.html"), built.html);
+  writeFileSync(join(source, "about.html"), built.html);
   writeFileSync(join(source, "security-headers.json"), JSON.stringify(built.headers));
   buildVercel(source, destination);
   return { source, destination, built };

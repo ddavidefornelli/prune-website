@@ -160,6 +160,7 @@ test("Vercel packages the exact built headers with static files and both login r
     const built = hardenHtml(entry, assets, origin);
     writeFileSync(join(source, "index.html"), built.html);
     writeFileSync(join(source, "privacy.html"), built.html);
+    writeFileSync(join(source, "about.html"), built.html);
     writeFileSync(join(source, "security-headers.json"), JSON.stringify(built.headers));
     buildVercel(source, output);
     const config = JSON.parse(readFileSync(join(output, "config.json"), "utf8"));
@@ -173,11 +174,14 @@ test("Vercel packages the exact built headers with static files and both login r
     assert.ok(new RegExp(privacy.src).test("/privacy"));
     assert.ok(new RegExp(privacy.src).test("/privacy/"));
     assert.ok(!new RegExp(privacy.src).test("/privacy/unexpected"));
+    const about = config.routes.find((route) => route.dest === "/about.html");
+    assert.ok(new RegExp(about.src).test("/about"));
+    assert.ok(!new RegExp(about.src).test("/about/unexpected"));
     assert.ok(!new RegExp(rewrite.src).test("/download"));
     assert.equal(readFileSync(join(output, "static/index.html"), "utf8"), built.html);
     assert.equal(existsSync(join(output, "static/security-headers.json")), false);
     const cacheRule = config.routes.find((route) => route.headers?.["Cache-Control"]);
-    for (const path of ["/", "/index.html", "/login", "/login/", "/privacy", "/privacy/"]) assert.ok(new RegExp(cacheRule.src).test(path));
+    for (const path of ["/", "/index.html", "/login", "/login/", "/privacy", "/privacy/", "/about", "/about/"]) assert.ok(new RegExp(cacheRule.src).test(path));
 
     writeFileSync(join(source, "assets/app.js"), `${script}\n// changed after hashing`);
     assert.throws(() => buildVercel(source, output), /integrity/);
