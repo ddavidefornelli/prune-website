@@ -9,7 +9,8 @@ import { analytics } from "../analytics.ts";
 import type { AccountClient } from "../cloud/account.ts";
 import { CloudError } from "../cloud/cloud-error.ts";
 import { MESSAGES } from "../cloud/messages.ts";
-import { FILE_LIMITS, FILE_SYNC } from "./constants.ts";
+import { FILE_LIMITS, FILE_PREVIEW, FILE_SYNC } from "./constants.ts";
+import { FileCache } from "./file-cache.ts";
 import { FileTree } from "./file-tree.ts";
 import type { EntryKind, Folder, SpaceFile, Upload } from "./types.ts";
 
@@ -25,9 +26,16 @@ const reason = (error: unknown): string => {
  * One space's folders and files: which folder is open, uploads on their way,
  * and the actions. Everything lives in the cloud (there is no device copy):
  * the listing loads on opening, after each change, on a Realtime ping and
- * every minute while the page is visible. Create it inside a Solid owner.
+ * every minute while the page is visible. The last listing of each space and
+ * recently opened files stay in memory for this page's life, so coming back
+ * to a space or a file shows it at once. Create it inside a Solid owner.
  */
 export class FilesState {
+  /** Each space's last listing, by space (Personal is ""). */
+  private static readonly listings = new Map<string, FileTree>();
+  /** Files' bytes, shared by every space's view. */
+  private static readonly cache = new FileCache(FILE_PREVIEW.cacheBytes);
+
   readonly tree: Accessor<FileTree>;
   /** The open folder; null is the top. */
   readonly folder: Accessor<string | null>;
@@ -53,15 +61,18 @@ export class FilesState {
   private loading: Promise<void> | null = null;
   private again = false;
   private uploadKey = 0;
+  private thumbnailsLoading = 0;
+  private readonly thumbnailQueue: (() => void)[] = [];
 
   constructor(client: AccountClient, space: string | null) {
     this.client = client;
     this.space = space;
-    const [tree, setTree] = createSignal(FileTree.empty);
+    const known = FilesState.listings.get(space ?? "");
+    const [tree, setTree] = createSignal(known ?? FileTree.empty);
     const [folder, setFolder] = createSignal<string | null>(null);
     const [uploads, setUploads] = createSignal<Upload[]>([]);
     const [notice, setNotice] = createSignal("");
-    const [ready, setReady] = createSignal(false);
+    const [ready, setReady] = createSignal(!!known);
     this.tree = tree;
     this.setTree = setTree;
     this.folder = folder;
@@ -186,11 +197,40 @@ export class FilesState {
     return this.act(() => this.call("delete", { kind, id }, true));
   }
 
+  /** A file's bytes: from memory when it was opened or uploaded here before. */
+  bytes(file: SpaceFile): Promise<Blob> {
+    const path = this.tree().path(file);
+    return FilesState.cache.get(file.id, () => this.client.downloadFile(path));
+  }
+
+  /** A file's bytes if they are already in memory. */
+  cached(file: SpaceFile): Blob | null {
+    return FilesState.cache.peek(file.id);
+  }
+
+  /** An image's bytes for its row, a few at a time; null when it is too big. */
+  async thumbnail(file: SpaceFile): Promise<Blob | null> {
+    if (file.size > FILE_PREVIEW.thumbnailBytes) return null;
+    const kept = this.cached(file);
+    if (kept) return kept;
+    if (this.thumbnailsLoading >= FILE_PREVIEW.thumbnailConcurrency)
+      await new Promise<void>((go) => this.thumbnailQueue.push(go));
+    this.thumbnailsLoading += 1;
+    try {
+      return await this.bytes(file);
+    } catch {
+      return null;
+    } finally {
+      this.thumbnailsLoading -= 1;
+      this.thumbnailQueue.shift()?.();
+    }
+  }
+
   /** Saves a file to this device. */
   async download(file: SpaceFile): Promise<void> {
     this.setNotice("");
     try {
-      const blob = await this.client.downloadFile(this.tree().path(file));
+      const blob = await this.bytes(file);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -228,6 +268,8 @@ export class FilesState {
         throw new CloudError("server", MESSAGES.incompleteResponse);
       try {
         await this.client.uploadFile(attached.path, file);
+        // Opening it here next needs no download.
+        FilesState.cache.put(attached.id, file);
       } catch (error) {
         // Never listed without its bytes: drop the record.
         await this.call(
@@ -272,6 +314,7 @@ export class FilesState {
   }
 
   private receive(tree: FileTree): void {
+    FilesState.listings.set(this.space ?? "", tree);
     batch(() => {
       this.setTree(tree);
       // The open folder was deleted elsewhere: back to the top.

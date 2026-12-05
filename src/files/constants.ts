@@ -20,3 +20,17 @@ export const FILE_SYNC = {
 /** Byte units for sizes on screen. */
 export const SIZE_UNITS = ["B", "KB", "MB", "GB"] as const;
 export const BYTES_PER_KB = 1024;
+
+/** Previews: what is fetched for thumbnails, and how much stays in memory. */
+export const FILE_PREVIEW = {
+  /** Images up to this size get a thumbnail in their row. */
+  thumbnailBytes: 5 * 1024 * 1024,
+  /** Thumbnails fetched at once. */
+  thumbnailConcurrency: 3,
+  /** Start fetching a thumbnail this far before its row scrolls into view. */
+  thumbnailMargin: "200px",
+  /** Files kept in memory for previews and saves (the least recent go first). */
+  cacheBytes: 80 * 1024 * 1024,
+  /** Text previews show at most this much. */
+  textBytes: 200 * 1024,
+} as const;

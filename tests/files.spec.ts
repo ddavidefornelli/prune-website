@@ -25,9 +25,13 @@ test("a guest makes folders, uploads, renames, moves, downloads and deletes file
   expect(backend.files).toHaveLength(1);
   expect(backend.files[0]).toMatchObject({ space: GUEST_ID, name: "notes.txt", folder: backend.folders[0].id });
 
-  // Download: the bytes come back as they went.
-  const [download] = await Promise.all([page.waitForEvent("download"), files(page).getByRole("button", { name: "Download notes.txt" }).click()]);
+  // Opening shows the text; Download saves the bytes as they went.
+  await files(page).getByRole("button", { name: "Open notes.txt" }).click();
+  const preview = page.getByRole("dialog", { name: "notes.txt" });
+  await expect(preview.locator("pre")).toHaveText("hello world");
+  const [download] = await Promise.all([page.waitForEvent("download"), preview.getByRole("button", { name: "Download" }).click()]);
   expect(download.suggestedFilename()).toBe("notes.txt");
+  await preview.getByRole("button", { name: "Close" }).click();
 
   // Rename and move to the top.
   await files(page).getByRole("button", { name: "More for notes.txt" }).click();
@@ -72,10 +76,36 @@ test.describe("in a shared space", () => {
       await page.getByRole("dialog", { name: "Spaces" }).getByRole("button", { name: "Trip" }).click();
     }
     await expect(row(page, "tickets.pdf")).toContainText("4 B");
-    const [download] = await Promise.all([page.waitForEvent("download"), files(page).getByRole("button", { name: "Download tickets.pdf" }).click()]);
+    await files(page).getByRole("button", { name: "Open tickets.pdf" }).click();
+    const preview = page.getByRole("dialog", { name: "tickets.pdf" });
+    const [download] = await Promise.all([page.waitForEvent("download"), preview.getByRole("button", { name: "Download" }).click()]);
     expect(download.suggestedFilename()).toBe("tickets.pdf");
+    await preview.getByRole("button", { name: "Close" }).click();
     // What is added here goes to this space.
     await upload(page, "mine.txt", "x");
     expect(backend.files.find((f) => f.name === "mine.txt")?.space).toBe(GROUP_ID);
   });
+});
+
+test("images show in their row and open large; files without a preview say what they are", async ({ page, backend }) => {
+  // A 1×1 PNG.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  backend.files.push(
+    { space: GUEST_ID, id: "77777777-7777-4777-8777-777777777777", folder: null, name: "dot.png", size: png.length, type: "image/png", createdAt: Date.now(), by: GUEST_ID },
+    { space: GUEST_ID, id: "88888888-8888-4888-8888-888888888888", folder: null, name: "archive.zip", size: 3, type: "application/zip", createdAt: Date.now(), by: GUEST_ID },
+  );
+  backend.objects.set(`${GUEST_ID}/77777777-7777-4777-8777-777777777777`, png);
+  backend.objects.set(`${GUEST_ID}/88888888-8888-4888-8888-888888888888`, Buffer.from("zip"));
+  await openList(page);
+  await addTask(page, "Mine");
+  await expect(row(page, "dot.png").locator(".file-thumb img")).toHaveJSProperty("naturalWidth", 1);
+  const downloads: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/storage/v1/object/authenticated/")) downloads.push(request.url()); });
+  await files(page).getByRole("button", { name: "Open dot.png" }).click();
+  await expect(page.getByRole("dialog", { name: "dot.png" }).getByRole("img", { name: "dot.png" })).toHaveJSProperty("naturalWidth", 1);
+  // The thumbnail's bytes are reused: opening fetched nothing again.
+  expect(downloads).toEqual([]);
+  await page.getByRole("dialog", { name: "dot.png" }).getByRole("button", { name: "Close" }).click();
+  await files(page).getByRole("button", { name: "Open archive.zip" }).click();
+  await expect(page.getByRole("dialog", { name: "archive.zip" })).toContainText("ZIP");
 });

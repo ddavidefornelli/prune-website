@@ -30,6 +30,8 @@ export class AccountClient {
   private readonly storage: AcceptanceStorage | null;
   private readonly timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   private account: Account | null = null;
+  /** The identity lookup on its way, shared by calls made meanwhile. */
+  private looking: Promise<Account | null> | null = null;
   private disposed = false;
   private pushSaved = false;
 
@@ -76,7 +78,21 @@ export class AccountClient {
     if (this.account) return this.account;
     if (!this.accepted)
       throw new CloudError("privacy", MESSAGES.privacyRequired);
-    const account = await this.cloud.identity(create);
+    // Calls made at once (the list, its files, the calendar) share one lookup;
+    // a look that found no account is made again when this one may create.
+    if (this.looking) {
+      const found = await this.looking;
+      this.assertOpen();
+      if (found || this.account || !create) return this.account ?? found;
+    }
+    const lookup = this.cloud.identity(create);
+    this.looking = lookup;
+    let account: Account | null;
+    try {
+      account = await lookup;
+    } finally {
+      if (this.looking === lookup) this.looking = null;
+    }
     this.assertOpen();
     // A look without `create` that ends after another call made a guest keeps that guest.
     this.account = account ?? this.account;

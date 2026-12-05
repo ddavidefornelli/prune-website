@@ -394,6 +394,8 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (request) => {
       const url = new URL(request.url());
+      // File previews read bytes already downloaded, through blob: URLs.
+      if (url.protocol === "blob:" || url.protocol === "data:") return;
       if (!["127.0.0.1", "web-fixture.supabase.co"].includes(url.hostname)) unexpected.push(url.hostname);
       if (/^\/_vercel\/(?:insights|speed-insights)(?:\/|$)/.test(url.pathname)) sameOriginTracking.push(url.pathname);
     });

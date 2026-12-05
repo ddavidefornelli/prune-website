@@ -112,10 +112,13 @@ export function securityHeaders(
     "style-src 'self'",
     "style-src-attr 'none'",
     `connect-src ${[...API_PATHS.map((path) => `${apiOrigin}${path}`), realtimeSocket(apiOrigin), ...ERROR_LOG_CONNECTIONS, ...ANALYTICS_CONNECTIONS, ...POSTHOG_CONNECTIONS].join(" ")}`,
-    "img-src 'self'",
+    // blob: only for previews of space files: URLs the app makes from bytes it
+    // downloaded. Never framed; the one opened (a PDF) is retyped first, so an
+    // uploaded HTML file can never run as this site.
+    "img-src 'self' blob:",
     "font-src 'self'",
     `manifest-src ${MANIFEST_SOURCES.join(" ")}`,
-    "media-src 'none'",
+    "media-src blob:",
     "object-src 'none'",
     "child-src 'none'",
     "frame-src 'none'",

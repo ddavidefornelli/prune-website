@@ -217,3 +217,108 @@
   color: var(--muted);
   font-size: var(--text-tiny);
 }
+
+/* A row's mark: the picture for images, the icon for the rest. */
+.file-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px -6px -6px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--hover);
+}
+
+/* The preview: a quick look before saving. */
+.preview-sheet .sheet-body {
+  display: grid;
+  gap: 12px;
+}
+.preview {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  max-height: 62svh;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--hover);
+}
+.preview img,
+.preview video {
+  display: block;
+  max-width: 100%;
+  max-height: 62svh;
+  object-fit: contain;
+}
+.preview video {
+  width: 100%;
+  background: #000;
+}
+.preview audio {
+  width: calc(100% - 32px);
+}
+.preview-open {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+.preview pre {
+  width: 100%;
+  max-height: 62svh;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  align-self: stretch;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-tiny);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview[data-kind="text"] {
+  place-items: stretch;
+  background: none;
+  border: 1px solid var(--line);
+}
+.preview-blank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 160px;
+  margin: 0;
+}
+.preview-label {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.preview-sheet .file-more svg {
+  width: 20px;
+  height: 20px;
+}
+@media (min-width: 640px) {
+  .sheet.preview-sheet {
+    width: min(44rem, calc(100vw - 48px));
+  }
+}

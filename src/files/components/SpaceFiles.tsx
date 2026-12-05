@@ -3,7 +3,10 @@ import { FILE_LIMITS } from "../constants";
 import { FileTree } from "../file-tree";
 import type { FilesState } from "../files-state";
 import type { EntryKind, Folder, SpaceFile } from "../types";
+import { FileKind } from "../file-kind";
 import { EntrySheet } from "./EntrySheet";
+import { FilePreview } from "./FilePreview";
+import { FileThumb } from "./FileThumb";
 import {
   FileIcon,
   FolderIcon,
@@ -32,6 +35,11 @@ export function SpaceFiles(props: { files: FilesState }) {
   const [name, setName] = createSignal("");
   const [dragging, setDragging] = createSignal(false);
   const [picked, setPicked] = createSignal<Picked | null>(null);
+  const [previewing, setPreviewing] = createSignal<string | null>(null);
+  const previewed = () =>
+    files()
+      .tree()
+      .files.find((file) => file.id === previewing());
   let input!: HTMLInputElement;
 
   const uploadsHere = () =>
@@ -39,6 +47,7 @@ export function SpaceFiles(props: { files: FilesState }) {
       .uploads()
       .filter((upload) => upload.folder === files().folder());
   const empty = () =>
+    files().ready() &&
     !files().folders().length &&
     !files().files().length &&
     !uploadsHere().length;
@@ -211,10 +220,18 @@ export function SpaceFiles(props: { files: FilesState }) {
               <button
                 type="button"
                 class="file-open"
-                aria-label={`Download ${file.name}`}
-                onClick={() => void files().download(file)}
+                aria-label={`Open ${file.name}`}
+                aria-haspopup="dialog"
+                // Start fetching on touch, before the tap ends.
+                onPointerDown={() => {
+                  if (FileKind.of(file) !== "none")
+                    void files()
+                      .bytes(file)
+                      .catch(() => {});
+                }}
+                onClick={() => setPreviewing(file.id)}
               >
-                <FileIcon />
+                <FileThumb files={files()} file={file} />
                 <span class="file-name">{file.name}</span>
                 <span class="file-meta">
                   {FileTree.size(file.size)} ·{" "}
@@ -239,6 +256,20 @@ export function SpaceFiles(props: { files: FilesState }) {
         <p class="files-empty">
           {files().folder() === null ? "No files yet" : "Empty folder"}
         </p>
+      </Show>
+
+      <Show when={previewed()}>
+        {(file) => (
+          <FilePreview
+            files={files()}
+            file={file()}
+            onMore={() => {
+              setPicked({ kind: "file", item: file() });
+              setPreviewing(null);
+            }}
+            onClose={() => setPreviewing(null)}
+          />
+        )}
       </Show>
 
       <Show when={picked()}>

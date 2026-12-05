@@ -32,14 +32,16 @@ test("CSP and SRI use hashes of exact emitted bytes, with explicit managed analy
   assert.ok(!csp["connect-src"].split(" ").includes("'self'"));
   // Nothing else on the site itself is reachable by fetch: no /sounds/, no 'self'.
   assert.ok(!csp["connect-src"].includes("/sounds/"));
-  assert.equal(csp["img-src"], "'self'");
+  assert.equal(csp["img-src"], "'self' blob:");
+  // File previews: blob URLs only, no site or origin.
+  assert.equal(csp["media-src"], "blob:");
   for (const sources of Object.values(csp)) {
     for (const source of sources.split(" ")) assert.ok(!source.includes("*"), `wildcard source: ${source}`);
   }
   assert.ok(!built.headers["Content-Security-Policy"].includes("unsafe-"));
   assert.equal(csp["style-src"], "'self'");
   assert.equal(csp["font-src"], "'self'");
-  for (const name of ["default-src", "script-src-attr", "style-src-attr", "object-src", "child-src", "frame-src", "base-uri", "form-action", "media-src", "frame-ancestors"]) {
+  for (const name of ["default-src", "script-src-attr", "style-src-attr", "object-src", "child-src", "frame-src", "base-uri", "form-action", "frame-ancestors"]) {
     assert.equal(csp[name], "'none'", name);
   }
   // The notification worker and the manifest are allowed by exact path only.
