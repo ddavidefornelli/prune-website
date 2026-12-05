@@ -17,6 +17,8 @@ export const STORAGE_KEYS = {
   spaceList: (spaceId: string) => `${SPACE_LIST_PREFIX}${spaceId}`,
   /** The spaces this account is in, and which one is open. */
   spaces: "prune:spaces:v1",
+  /** Whether the laptop sidebar of spaces is slid away. */
+  sidebar: "prune:sidebar:v1",
   /** Which tasks the helper can do, and its answers, for this browser's account. */
   helper: "prune:helper:v1",
   /** A shared list's link token, waiting to be joined (sessionStorage). */
