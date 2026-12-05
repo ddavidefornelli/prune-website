@@ -301,3 +301,20 @@ test.describe("calendars and spaces", () => {
     expect(asked).toContain(null);
   });
 });
+
+test("the list shows today's tasks and unplanned ones; later days stay on the calendar", async ({ page, backend }) => {
+  const day = 86_400_000;
+  backend.tasks = [
+    cloudTask("Unplanned"),
+    cloudTask("Today", { startAt: todayAt(9) }),
+    cloudTask("Missed yesterday", { startAt: todayAt(9) - day }),
+    cloudTask("Tomorrow", { startAt: todayAt(9) + day }),
+  ];
+  await openList(page);
+  const list = page.getByRole("list", { name: "To do" });
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await expect(list).not.toContainText("Tomorrow");
+  for (const title of ["Unplanned", "Today", "Missed yesterday"]) await expect(list).toContainText(title);
+  // Still there, on the calendar.
+  expect(backend.tasks.some((task) => task.title === "Tomorrow")).toBe(true);
+});

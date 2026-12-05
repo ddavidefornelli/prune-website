@@ -210,7 +210,7 @@ function SpaceView(props: {
           </p>
         </Show>
         <ul class="tasks" aria-label="To do">
-          <For each={state.openIds()}>
+          <For each={state.todayIds()}>
             {(id) => (
               <TaskItem id={id} state={state} helper={helper} drag={drag} />
             )}

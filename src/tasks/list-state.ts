@@ -13,6 +13,7 @@ import { MESSAGES } from "../cloud/messages.ts";
 import { STORAGE_KEYS } from "../shared/storage-keys.ts";
 import type { Account } from "../cloud/types.ts";
 import { LIST_TIMING } from "./constants.ts";
+import { DayEnd } from "./day-end.ts";
 import { ListSync } from "./list-sync.ts";
 import { TaskList } from "./task-list.ts";
 import { browserStorage, TaskStorage } from "./task-storage.ts";
@@ -48,8 +49,12 @@ export class ListState {
   readonly open: Accessor<Task[]>;
   /** Done, most recently finished first. */
   readonly done: Accessor<Task[]>;
-  /** The same two halves as ids: rows keyed by id survive edits and syncs. */
-  readonly openIds: Accessor<string[]>;
+  /** Rows keyed by id survive edits and syncs. */
+  /**
+   * The open tasks to do today: not planned, or planned before today ends
+   * (missed ones stay until done). Later days live on the calendar only.
+   */
+  readonly todayIds: Accessor<string[]>;
   readonly doneIds: Accessor<string[]>;
   readonly undo: Accessor<UndoOffer | null>;
   /** One short line about the list: only that it is full. */
@@ -114,7 +119,12 @@ export class ListState {
         equals: (a, b) =>
           a.length === b.length && a.every((id, index) => id === b[index]),
       });
-    this.openIds = ids(this.open);
+    const dayEnd = new DayEnd();
+    this.todayIds = ids(() =>
+      this.open().filter(
+        (task) => task.startAt === null || task.startAt < dayEnd.at(),
+      ),
+    );
     this.doneIds = ids(this.done);
 
     this.sync = new ListSync({
