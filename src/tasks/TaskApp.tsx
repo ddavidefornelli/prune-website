@@ -103,15 +103,12 @@ export function TaskApp() {
         {/* Sharing is the point: always in sight, never behind the menu. */}
         <button
           type="button"
-          class="share-button"
+          class="header-link share-button"
           aria-label={people() > 1 ? `Shared · ${people()}` : "Share"}
           aria-haspopup="dialog"
           onClick={() => void share.open()}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3.5v11M8 7.5l4-4 4 4" />
-            <path d="M8.5 10.5H7a1.5 1.5 0 00-1.5 1.5v7A1.5 1.5 0 007 20.5h10a1.5 1.5 0 001.5-1.5v-7a1.5 1.5 0 00-1.5-1.5h-1.5" />
-          </svg>
+          Share
           <Show when={people() > 1}>
             <span class="share-count" aria-hidden="true">
               {people()}
@@ -120,16 +117,11 @@ export function TaskApp() {
         </button>
         <button
           type="button"
-          class="menu-button"
-          aria-label="Menu"
+          class="header-link menu-button"
           aria-haspopup="dialog"
           onClick={() => setMenuOpen(true)}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="5" cy="12" r="1.75" />
-            <circle cx="12" cy="12" r="1.75" />
-            <circle cx="19" cy="12" r="1.75" />
-          </svg>
+          Menu
         </button>
       </header>
       {/* One list per space: switching spaces starts that space's list afresh. */}

@@ -3,6 +3,13 @@
 @import "./files.css";
 
 /* ——— The list ——— */
+/* Laptops: a larger title and more air above it, like a portfolio page. */
+@media (min-width: 640px) {
+  :root {
+    --header: 112px;
+    --title: 36px;
+  }
+}
 .app {
   max-width: var(--column);
   margin: 0 auto;
@@ -16,78 +23,37 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   height: calc(var(--header) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   background: var(--bg);
 }
-.share-button {
-  position: relative;
-  display: grid;
-  place-items: center;
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
-  width: 40px;
-  height: 40px;
-  margin-left: auto;
-  padding: 0;
+  min-height: var(--tap);
+  padding: 0 6px;
   border: 0;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--on-ink);
-  transition: transform 0.15s var(--ease);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text);
+  transition: color 0.15s var(--ease);
 }
-.share-button:active {
-  transform: scale(0.94);
+.share-button {
+  margin-left: auto;
 }
-.share-button svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.menu-button {
+  margin-right: -6px;
 }
 /* How many people share the list, once anyone joined. */
 .share-count {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border: 2px solid var(--bg);
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 14px;
-}
-.share-button + .menu-button {
-  margin-left: 0;
-}
-.menu-button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--tap);
-  height: var(--tap);
-  margin: 0 -10px 0 auto;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--ink);
-}
-.menu-button svg {
-  width: 22px;
-  height: 22px;
-  fill: currentColor;
+  font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
-  .menu-button:hover {
-    background: var(--hover);
+  .header-link:hover {
+    color: var(--ink);
   }
 }
 
@@ -100,11 +66,6 @@
   gap: 12px;
   min-height: 56px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  transition: border-color 0.15s;
-}
-.add-task:focus-within {
-  border-bottom-color: var(--ink);
 }
 .add-button {
   display: grid;
@@ -160,13 +121,11 @@
     padding: 0 max(var(--gutter), env(safe-area-inset-right))
       max(4px, env(safe-area-inset-bottom))
       max(var(--gutter), env(safe-area-inset-left));
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
+    box-shadow: 0 -1px 0 var(--line);
   }
   /* The keyboard covers the home indicator: no inset needed above it. */
   .add-task:focus-within {
     padding-bottom: 4px;
-    border-top-color: var(--ink);
   }
   .undo-region {
     bottom: calc(68px + var(--keyboard, 0px) + env(safe-area-inset-bottom));
@@ -329,7 +288,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
 }
 .done-toggle {
   display: inline-flex;
@@ -928,9 +886,10 @@
   border: 0;
   border-radius: var(--radius-small);
   background: none;
-  font-size: var(--text);
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-size: var(--title);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 .space-button span {
   overflow: hidden;
@@ -1025,8 +984,7 @@
     align-content: start;
     gap: 16px;
     width: var(--sidebar);
-    padding: 18px 12px;
-    border-right: 1px solid var(--line);
+    padding: 26px 12px;
     background: var(--bg);
     overflow-y: auto;
   }

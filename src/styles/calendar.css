@@ -6,17 +6,13 @@
   --rail: 44px;
   --hour-height: 44px;
   --calendar-open: min(50dvh, 30rem);
-  margin: 4px 0 8px;
-  border: 1px solid var(--line);
+  margin: 8px -8px 16px;
   border-radius: var(--radius);
   background: var(--bg);
   overflow: hidden;
-  transition:
-    border-color 0.3s var(--ease),
-    box-shadow 0.3s var(--ease);
+  transition: box-shadow 0.3s var(--ease);
 }
 .calendar.is-dragging {
-  border-color: var(--ink);
   box-shadow: var(--shadow);
 }
 

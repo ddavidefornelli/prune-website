@@ -1,6 +1,6 @@
 /* ——— Files: a space's folders and files, under its list ——— */
 .files {
-  margin-top: 32px;
+  margin-top: 64px;
   border-radius: var(--radius-small);
   transition: background-color 0.15s var(--ease);
 }
@@ -24,7 +24,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-bottom: 1px solid var(--line);
 }
 .files-trail {
   display: flex;

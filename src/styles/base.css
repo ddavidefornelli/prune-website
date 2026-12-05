@@ -1,17 +1,18 @@
-/* prune's whole visual system: one system typeface, black on white (white on
-   black in dark mode), hairlines, and greys that pass WCAG AA. No webfonts,
-   no images: icons are inline SVG strokes in the text colour. */
+/* prune's whole visual system, after mikematas.com: one system typeface,
+   black on a white page, light greys that still pass WCAG AA, and room
+   instead of lines and boxes. No webfonts, no images: icons are inline SVG
+   strokes in the text colour. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #ffffff;
-  --ink: #111111;
-  /* Secondary text: 5.3:1 on --bg. */
-  --muted: #6b6b6b;
+  --ink: #000000;
+  /* Secondary text: 4.5:1 on --bg. */
+  --muted: #767676;
   /* Control outlines (checkboxes): 3.3:1 on --bg. */
   --faint: #8c8c8c;
-  --line: #ebebeb;
+  --line: #f0f0f0;
   --line-strong: #d4d4d4;
-  --hover: #f4f4f4;
+  --hover: #f5f5f5;
   --on-ink: #ffffff;
   --danger: #c4271c;
   --backdrop: rgb(0 0 0 / 0.3);
@@ -26,25 +27,11 @@
   --radius: 14px;
   --radius-small: 10px;
   --tap: 44px;
-  --gutter: 20px;
-  --column: 34rem;
-  --header: 56px;
+  --gutter: 24px;
+  --column: 36rem;
+  --header: 72px;
+  --title: 28px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0b0b;
-    --ink: #f2f2f2;
-    --muted: #a3a3a3;
-    --faint: #707070;
-    --line: #202020;
-    --line-strong: #333333;
-    --hover: #171717;
-    --on-ink: #0b0b0b;
-    --danger: #ff7a6e;
-    --backdrop: rgb(0 0 0 / 0.6);
-    --shadow: 0 12px 32px rgb(0 0 0 / 0.6);
-  }
 }
 
 *,
@@ -91,8 +78,8 @@ svg {
 h1,
 h2,
 h3 {
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 a {
   color: inherit;
