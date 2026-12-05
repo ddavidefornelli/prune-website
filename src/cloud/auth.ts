@@ -251,6 +251,31 @@ export class SupabaseAuth {
     this.save(session);
   }
 
+  /**
+   * Signs in with the ID token Google's sign-in prompt gave this page, saving
+   * the session. `nonce` is the raw value whose SHA-256 the prompt was given.
+   */
+  async signInWithGoogleToken(idToken: string, nonce: string): Promise<void> {
+    const response = await this.send(
+      `${SUPABASE_ROUTES.token}?grant_type=id_token`,
+      {
+        method: "POST",
+        body: { provider: "google", id_token: idToken, nonce },
+        context: "google",
+      },
+    );
+    if (!response.ok) throw new CloudError("auth", MESSAGES.googleFailed);
+    const session = SupabaseAuth.parse(await SupabaseAuth.json(response));
+    if (!session) throw new CloudError("auth", MESSAGES.googleFailed);
+    this.save(session);
+  }
+
+  /** True when this browser keeps a signed-in (not guest) session. */
+  get signedInLocally(): boolean {
+    const user = this.saved()?.user;
+    return !!user && user.is_anonymous === false;
+  }
+
   /** Forgets this browser's session, telling the server when it can. */
   async signOut(): Promise<void> {
     const saved = this.saved();

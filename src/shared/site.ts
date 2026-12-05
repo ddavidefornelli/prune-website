@@ -23,3 +23,17 @@ export const POSTHOG = {
   /** PostHog's browser library, loaded only once the visitor accepts. */
   library: "https://eu-assets.i.posthog.com/static/array.js",
 } as const;
+
+/**
+ * Google's sign-in prompt (One Tap), shown top-right to visitors who are not
+ * signed in. Its script, its stylesheet, its frame and its calls stay under
+ * accounts.google.com/gsi/; the CSP allows exactly these.
+ */
+export const GOOGLE_SIGN_IN = {
+  library: "https://accounts.google.com/gsi/client",
+  style: "https://accounts.google.com/gsi/style",
+  frames: "https://accounts.google.com/gsi/",
+  connections: "https://accounts.google.com/gsi/",
+  /** A web OAuth client id, as Google issues them. */
+  clientId: /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/,
+} as const;

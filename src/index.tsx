@@ -4,6 +4,7 @@ import { PrivacyPreferences } from "./components/PrivacyPreferences";
 import App from "./App";
 import { ConnectState } from "./agents/connect-state";
 import { AccountClient } from "./cloud/account";
+import { GoogleOneTap } from "./cloud/google-one-tap";
 import { ShareState } from "./tasks/share-state";
 import { browserStorage } from "./tasks/task-storage";
 import { PRODUCTION_ORIGINS } from "./shared/site";
@@ -53,6 +54,8 @@ void finishGoogleSignIn().finally(() => {
     ),
     root,
   );
+  // On the list only (not /about, /privacy or an AI app's "Allow" page).
+  if (location.pathname === "/") GoogleOneTap.start(browserStorage());
 });
 
 // Track production page views only, never auth query strings/fragments or task data.

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ANALYTICS_SCRIPTS, ANALYTICS_CONNECTIONS, ERROR_LOG_CONNECTIONS, POSTHOG_SCRIPTS, POSTHOG_CONNECTIONS, API_PATHS, realtimeSocket, hardenHtml, integrity, securityHeaders } from "../scripts/security-policy.ts";
+import { ANALYTICS_SCRIPTS, ANALYTICS_CONNECTIONS, ERROR_LOG_CONNECTIONS, POSTHOG_SCRIPTS, POSTHOG_CONNECTIONS, GOOGLE_SIGN_IN_SCRIPTS, API_PATHS, realtimeSocket, hardenHtml, integrity, securityHeaders } from "../scripts/security-policy.ts";
 import { productionCsp } from "../scripts/csp-plugin.ts";
 import { buildVercel } from "../scripts/build-vercel.ts";
 
@@ -22,11 +22,11 @@ test("CSP and SRI use hashes of exact emitted bytes, with explicit managed analy
   const built = hardenHtml(entry, assets, origin);
   const expected = `sha384-${createHash("sha384").update(script).digest("base64")}`;
   const csp = directives(built.headers["Content-Security-Policy"]);
-  assert.equal(csp["script-src"], `'${expected}' ${[...ANALYTICS_SCRIPTS, ...POSTHOG_SCRIPTS].join(" ")}`);
+  assert.equal(csp["script-src"], `'${expected}' ${[...ANALYTICS_SCRIPTS, ...POSTHOG_SCRIPTS, ...GOOGLE_SIGN_IN_SCRIPTS].join(" ")}`);
   assert.ok(built.html.includes(`<script integrity="${expected}"`));
   assert.ok(built.html.includes(`<link integrity="${integrity(css)}"`));
   assert.ok(built.html.indexOf("http-equiv=") < built.html.indexOf("<script"));
-  assert.equal(csp["connect-src"], [...API_PATHS.map((path) => `${origin}${path}`), realtimeSocket(origin), ...ERROR_LOG_CONNECTIONS, ...ANALYTICS_CONNECTIONS, ...POSTHOG_CONNECTIONS].join(" "));
+  assert.equal(csp["connect-src"], [...API_PATHS.map((path) => `${origin}${path}`), realtimeSocket(origin), ...ERROR_LOG_CONNECTIONS, ...ANALYTICS_CONNECTIONS, ...POSTHOG_CONNECTIONS, "https://accounts.google.com/gsi/"].join(" "));
   // Optional analytics reaches PostHog's EU hosts only, by exact origin.
   assert.ok([...POSTHOG_SCRIPTS, ...POSTHOG_CONNECTIONS].every((source) => /^https:\/\/eu(?:-assets)?\.i\.posthog\.com$/.test(source)));
   assert.ok(!csp["connect-src"].split(" ").includes("'self'"));
@@ -39,9 +39,12 @@ test("CSP and SRI use hashes of exact emitted bytes, with explicit managed analy
     for (const source of sources.split(" ")) assert.ok(!source.includes("*"), `wildcard source: ${source}`);
   }
   assert.ok(!built.headers["Content-Security-Policy"].includes("unsafe-"));
-  assert.equal(csp["style-src"], "'self'");
+  // Google's sign-in prompt: its stylesheet and its frame, by exact path, nothing else.
+  assert.equal(csp["style-src"], "'self' https://accounts.google.com/gsi/style");
+  assert.equal(csp["frame-src"], "https://accounts.google.com/gsi/");
+  assert.deepEqual(GOOGLE_SIGN_IN_SCRIPTS, ["https://accounts.google.com/gsi/client"]);
   assert.equal(csp["font-src"], "'self'");
-  for (const name of ["default-src", "script-src-attr", "style-src-attr", "object-src", "child-src", "frame-src", "base-uri", "form-action", "frame-ancestors"]) {
+  for (const name of ["default-src", "script-src-attr", "style-src-attr", "object-src", "child-src", "base-uri", "form-action", "frame-ancestors"]) {
     assert.equal(csp[name], "'none'", name);
   }
   // The notification worker and the manifest are allowed by exact path only.

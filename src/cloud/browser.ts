@@ -223,6 +223,17 @@ export class BrowserCloud implements CloudTransport {
     return true;
   }
 
+  async googleIdToken(idToken: string, nonce: string): Promise<void> {
+    await this.client().signInWithGoogleToken(idToken, nonce);
+  }
+
+  signedInLocally(): boolean {
+    // Read straight from storage: the terms may not be accepted yet, and
+    // reading this browser's own session sends nothing anywhere.
+    return new SupabaseAuth(PublicConfig.fromEnvironment(), localStorage)
+      .signedInLocally;
+  }
+
   /** Posts as `accountKey`, once more with a fresh token if the first is refused. */
   private async post<T>(
     route: string,

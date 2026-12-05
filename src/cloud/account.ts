@@ -271,6 +271,25 @@ export class AccountClient {
     return this.cloud.startGoogle(redirectTo);
   }
 
+  /**
+   * Signs in with the ID token from Google's sign-in prompt. Choosing an
+   * account there (which links prune's terms and privacy policy) accepts them.
+   */
+  async signInWithGoogleToken(idToken: string, nonce: string): Promise<void> {
+    if (!this.accept())
+      throw new CloudError("storage", MESSAGES.sessionNotSaved);
+    await this.cloud.googleIdToken(idToken, nonce);
+  }
+
+  /** True when this browser keeps a signed-in (not guest) session; no network. */
+  signedInLocally(): boolean {
+    try {
+      return this.cloud.signedInLocally();
+    } catch {
+      return false;
+    }
+  }
+
   /** Finishes a Google sign-in this browser started; false when there was none. */
   finishGoogle(code: string): Promise<boolean> {
     if (!this.accepted) return Promise.resolve(false);

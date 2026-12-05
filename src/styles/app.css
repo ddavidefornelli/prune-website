@@ -17,6 +17,14 @@
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
+/* Google's sign-in prompt where the browser has no FedCM: top-right, like
+   Chrome's own. The CSP blocks the inline position Google would set. */
+#credential_picker_container {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+}
 /* Names prune and what it is on the home page itself (Google's OAuth review). */
 .app-footer {
   display: grid;

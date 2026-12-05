@@ -53,6 +53,10 @@ export interface CloudTransport {
   startGoogle(redirectTo: string): Promise<string>;
   /** Finishes a Google sign-in this browser started; false when it started none. */
   finishGoogle(code: string): Promise<boolean>;
+  /** Signs this browser in with an ID token from Google's sign-in prompt. */
+  googleIdToken(idToken: string, nonce: string): Promise<void>;
+  /** True when this browser keeps a signed-in (not guest) session; no network. */
+  signedInLocally(): boolean;
   /** What a Realtime channel needs for `accountKey`'s session; null without one. */
   realtimeAccess(accountKey: string): Promise<RealtimeAccess | null>;
   /** Forgets this browser's session. */

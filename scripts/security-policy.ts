@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { hasMarketingTracker } from "./tracking-policy.ts";
-import { POSTHOG, PRODUCTION_ORIGINS } from "../src/shared/site.ts";
+import {
+  GOOGLE_SIGN_IN,
+  POSTHOG,
+  PRODUCTION_ORIGINS,
+} from "../src/shared/site.ts";
 import {
   ERROR_LOG_PATH,
   REALTIME,
@@ -73,6 +77,9 @@ export const ERROR_LOG_CONNECTIONS = PRODUCTION_ORIGINS.map(
 // loaded recorder, by fetch and by script. Exact origins, no wildcard.
 export const POSTHOG_SCRIPTS = [POSTHOG.assetsHost];
 export const POSTHOG_CONNECTIONS = [POSTHOG.apiHost, POSTHOG.assetsHost];
+// Google's sign-in prompt for visitors who are not signed in: its script by
+// exact path, its stylesheet, and its frame and calls under /gsi/ only.
+export const GOOGLE_SIGN_IN_SCRIPTS = [GOOGLE_SIGN_IN.library];
 
 // The service worker (notifications only) and the web app manifest, by exact
 // path: never 'self', which would include /api/.
@@ -111,11 +118,11 @@ export function securityHeaders(
   const policy = [
     "default-src 'none'",
     // App scripts remain hash-pinned; managed analytics sources are explicit exceptions.
-    `script-src ${[...new Set(scriptHashes)].map((hash) => `'${hash}'`).join(" ")} ${[...ANALYTICS_SCRIPTS, ...POSTHOG_SCRIPTS].join(" ")}`,
+    `script-src ${[...new Set(scriptHashes)].map((hash) => `'${hash}'`).join(" ")} ${[...ANALYTICS_SCRIPTS, ...POSTHOG_SCRIPTS, ...GOOGLE_SIGN_IN_SCRIPTS].join(" ")}`,
     "script-src-attr 'none'",
-    "style-src 'self'",
+    `style-src 'self' ${GOOGLE_SIGN_IN.style}`,
     "style-src-attr 'none'",
-    `connect-src ${[...API_PATHS.map((path) => `${apiOrigin}${path}`), realtimeSocket(apiOrigin), ...ERROR_LOG_CONNECTIONS, ...ANALYTICS_CONNECTIONS, ...POSTHOG_CONNECTIONS].join(" ")}`,
+    `connect-src ${[...API_PATHS.map((path) => `${apiOrigin}${path}`), realtimeSocket(apiOrigin), ...ERROR_LOG_CONNECTIONS, ...ANALYTICS_CONNECTIONS, ...POSTHOG_CONNECTIONS, GOOGLE_SIGN_IN.connections].join(" ")}`,
     // blob: only for previews of space files: URLs the app makes from bytes it
     // downloaded. Never framed; the one opened (a PDF) is retyped first, so an
     // uploaded HTML file can never run as this site.
@@ -125,7 +132,7 @@ export function securityHeaders(
     "media-src blob:",
     "object-src 'none'",
     "child-src 'none'",
-    "frame-src 'none'",
+    `frame-src ${GOOGLE_SIGN_IN.frames}`,
     `worker-src ${WORKER_SOURCES.join(" ")}`,
     "base-uri 'none'",
     "form-action 'none'",
