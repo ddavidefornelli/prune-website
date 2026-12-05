@@ -93,6 +93,59 @@ test("starting a task makes it doing and hands it to whoever started it; done an
   );
 });
 
+test("anyone takes a task as theirs; a stale save never takes it back", async () => {
+  const { db, space } = await fixture();
+  await call(db, "sync", {
+    space,
+    save: [task(1, { doingAt: NOW + 2, updatedAt: NOW + 2 })],
+  });
+  await as(db, friend);
+  const taken = await call(db, "sync", {
+    space,
+    save: [
+      task(1, {
+        doingAt: NOW + 2,
+        takenAt: NOW + 3,
+        updatedAt: NOW + 3,
+        owner: owner,
+      }),
+    ],
+  });
+  assert.deepEqual(
+    [taken.tasks[0].owner, taken.tasks[0].takenAt, taken.tasks[0].doingAt],
+    [friend, NOW + 3, NOW + 2],
+  );
+  // The owner renames it from a device that hasn't seen the take: still the friend's.
+  await as(db, owner);
+  const renamed = await call(db, "sync", {
+    space,
+    save: [
+      task(1, { title: "Renamed", doingAt: NOW + 2, updatedAt: NOW + 4 }),
+    ],
+  });
+  assert.deepEqual(
+    [renamed.tasks[0].title, renamed.tasks[0].owner],
+    ["Renamed", friend],
+  );
+  // Taking it back is a newer take.
+  const back = await call(db, "sync", {
+    space,
+    save: [
+      task(1, {
+        title: "Renamed",
+        doingAt: NOW + 2,
+        takenAt: NOW + 5,
+        updatedAt: NOW + 5,
+      }),
+    ],
+  });
+  assert.equal(back.tasks[0].owner, owner);
+  await assert.rejects(
+    call(db, "sync", { space, save: [task(2, { takenAt: "now" })] }),
+    (error) => error.code === "PT400",
+  );
+});
+
 test("a website without stages keeps a task's stage", async () => {
   const { db, space } = await fixture();
   await call(db, "sync", {

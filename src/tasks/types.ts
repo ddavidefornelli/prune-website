@@ -31,6 +31,11 @@ export interface Task {
    * the cloud; null until it answers, and for older tasks in shared spaces.
    */
   owner: string | null;
+  /**
+   * When someone last took it as theirs; a newer take wins. Null when no one
+   * has, and for tasks saved before taking.
+   */
+  takenAt: number | null;
 }
 
 /** Not done, doing (someone started it), done. Only shared spaces show doing. */

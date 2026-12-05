@@ -220,12 +220,15 @@ test.describe("in a shared space", () => {
     await openSpace(page, "Trip");
     const box = page.getByRole("checkbox", { name: "Book flights" });
     const row = page.locator(".task", { has: box });
-    await expect(row.getByRole("img", { name: "9999's" })).toHaveText("9");
+    await expect(row.getByRole("button", { name: "9999's. Take Book flights" })).toHaveText("9");
+    await expect(page.getByRole("heading", { name: "To do" })).toBeVisible();
 
-    // Started: doing, and now the visitor's.
+    // Started: doing, listed under Doing, and now the visitor's.
     await box.click();
     await expect(box).toHaveJSProperty("indeterminate", true);
     await expect(row).toHaveClass(/is-doing/);
+    await expect(page.getByRole("list", { name: "Doing" }).getByRole("checkbox", { name: "Book flights" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "To do" })).toHaveCount(0);
     await expect(row.getByRole("img", { name: "Yours" })).toHaveText("AR");
     await expect.poll(() => backend.groups[0].tasks[0]).toMatchObject({ owner: ACCOUNT_ID, done: false, doingAt: expect.any(Number) });
 
@@ -240,12 +243,34 @@ test.describe("in a shared space", () => {
     await expect.poll(() => backend.groups[0].tasks[0]).toMatchObject({ done: false, doingAt: null, owner: ACCOUNT_ID });
   });
 
+  test("anyone takes a task as theirs: someone else's, or no one's, whatever its stage", async ({ page, backend }) => {
+    backend.groups.push({
+      id: GROUP_ID,
+      name: "Trip",
+      token: TOKEN,
+      owner: THEM,
+      members: [THEM, ACCOUNT_ID],
+      tasks: [cloudTask("Book flights", { owner: THEM, doingAt: Date.now() - 5000 }), cloudTask("Pack", { owner: null })],
+    });
+    await openList(page);
+    await openSpace(page, "Trip");
+    const doing = page.getByRole("list", { name: "Doing" });
+    await doing.getByRole("button", { name: "9999's. Take Book flights" }).click();
+    await expect(doing.getByRole("img", { name: "Yours" })).toHaveText("AR");
+    await expect.poll(() => backend.groups[0].tasks.find((t) => t.title === "Book flights")).toMatchObject({ owner: ACCOUNT_ID, doingAt: expect.any(Number), takenAt: expect.any(Number) });
+
+    await page.getByRole("button", { name: "Take Pack" }).click();
+    await expect(page.getByRole("list", { name: "To do" }).getByRole("img", { name: "Yours" })).toHaveText("AR");
+    await expect.poll(() => backend.groups[0].tasks.find((t) => t.title === "Pack")?.owner).toBe(ACCOUNT_ID);
+  });
+
   test("Personal keeps a plain tick and shows no owners", async ({ page }) => {
     await openList(page);
     await addTask(page, "Call mum");
     const box = page.getByRole("checkbox", { name: "Call mum" });
     await box.click();
     await expect(box).toBeChecked();
-    await expect(page.locator(".task-owner")).toHaveCount(0);
+    await expect(page.locator(".task-owner, .task-take")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Doing" })).toHaveCount(0);
   });
 });

@@ -34,7 +34,8 @@ const sameTask = (a: Task, b: Task) =>
   a.notes === b.notes &&
   a.minutes === b.minutes &&
   a.doingAt === b.doingAt &&
-  a.owner === b.owner;
+  a.owner === b.owner &&
+  a.takenAt === b.takenAt;
 
 /**
  * One account's list on this device: its tasks and the changes the cloud has
@@ -93,7 +94,8 @@ export class TaskList {
       (task.minutes as number) <= TASK_LIMITS.maxMinutes &&
       (task.doingAt === null || Number.isFinite(task.doingAt)) &&
       (task.owner === null ||
-        (typeof task.owner === "string" && UUID.test(task.owner)))
+        (typeof task.owner === "string" && UUID.test(task.owner))) &&
+      (task.takenAt === null || Number.isFinite(task.takenAt))
     );
   }
 
@@ -112,6 +114,7 @@ export class TaskList {
       minutes: raw.minutes ?? TASK_LIMITS.defaultMinutes,
       doingAt: raw.doingAt ?? null,
       owner: raw.owner ?? null,
+      takenAt: raw.takenAt ?? null,
     };
     return TaskList.isTask(task) ? task : null;
   }
@@ -135,6 +138,7 @@ export class TaskList {
     if (!("notes" in raw)) kept.notes = local.notes;
     if (!("doingAt" in raw)) kept.doingAt = local.doingAt;
     if (!("owner" in raw)) kept.owner = local.owner;
+    if (!("takenAt" in raw)) kept.takenAt = local.takenAt;
     return kept;
   }
 
@@ -248,6 +252,7 @@ export class TaskList {
       minutes: TASK_LIMITS.defaultMinutes,
       doingAt: null,
       owner: null,
+      takenAt: null,
     };
     return this.with([...this.saved.tasks, task], {
       ...this.saved.pending,
@@ -302,6 +307,14 @@ export class TaskList {
       },
       at,
     );
+  }
+
+  /** Makes `me` the task's owner, as the cloud will too, whatever its stage. */
+  take(id: string, me: string, now: number): TaskList {
+    const task = this.byId.get(id);
+    if (!task || task.owner === me) return this;
+    const at = this.stamp(id, now);
+    return this.replace({ ...task, owner: me, takenAt: at }, at);
   }
 
   /** Plans the task for `startAt` on the calendar; null takes it off. */

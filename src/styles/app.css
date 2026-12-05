@@ -240,6 +240,51 @@ a.sheet-row {
 .task.is-done .task-owner {
   color: var(--muted);
 }
+/* Someone else's, or no one's yet: a tap takes it. */
+.task-owner.is-takeable,
+.task-take {
+  position: relative;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+.task-owner.is-takeable {
+  color: var(--muted);
+}
+/* A finger-sized target around a small mark. */
+.task-owner.is-takeable::after,
+.task-take::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+.task-take {
+  flex: none;
+  height: 24px;
+  margin-top: 14px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--fill-strong);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1;
+}
+.task-owner.is-takeable:focus-visible,
+.task-take:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .task-owner.is-takeable:hover {
+    color: var(--ink);
+  }
+  .task-take:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
 .check input:focus-visible + .check-mark {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
@@ -320,8 +365,19 @@ a.sheet-row {
   }
 }
 
-.done {
+.done,
+.doing {
   margin-top: 24px;
+}
+/* A shared space's stages: To do, Doing (Done folds below). */
+.stage-title {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 500;
 }
 .done-bar {
   display: flex;

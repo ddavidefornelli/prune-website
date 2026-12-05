@@ -199,17 +199,44 @@ export function TaskItem(props: {
               }}
             />
           </Show>
-          <Show when={!editing() && owner()}>
-            {(member) => (
-              <span
-                class="task-owner"
-                role="img"
-                aria-label={member().you ? "Yours" : `${member().name}'s`}
-                title={member().you ? "You" : (member().name ?? "")}
-              >
-                {initials(member())}
-              </span>
-            )}
+          <Show when={!editing() && props.state.shared}>
+            <Switch>
+              <Match when={owner()?.you || (current().done && owner())}>
+                <span
+                  class="task-owner"
+                  role="img"
+                  aria-label={
+                    owner()?.you ? "Yours" : `${owner()?.name ?? "Someone"}'s`
+                  }
+                  title={owner()?.you ? "You" : (owner()?.name ?? "")}
+                >
+                  {initials(owner()!)}
+                </span>
+              </Match>
+              <Match when={!current().done && owner()}>
+                {(member) => (
+                  <button
+                    type="button"
+                    class="task-owner is-takeable"
+                    aria-label={`${member().name ?? "Someone"}'s. Take ${current().title}`}
+                    title={`${member().name ?? "Someone"}'s — tap to take it`}
+                    onClick={() => props.state.take(props.id)}
+                  >
+                    {initials(member())}
+                  </button>
+                )}
+              </Match>
+              <Match when={!current().done}>
+                <button
+                  type="button"
+                  class="task-take"
+                  aria-label={`Take ${current().title}`}
+                  onClick={() => props.state.take(props.id)}
+                >
+                  Take
+                </button>
+              </Match>
+            </Switch>
           </Show>
           <Show when={!editing() && current().startAt}>
             {(start) => (

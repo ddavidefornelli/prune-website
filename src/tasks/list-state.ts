@@ -52,9 +52,12 @@ export class ListState {
   /** Rows keyed by id survive edits and syncs. */
   /**
    * The open tasks to do today: not planned, or planned before today ends
-   * (missed ones stay until done). Later days live on the calendar only.
+   * (missed ones stay until done). Later days live on the calendar only. In
+   * a shared space, only those no one started.
    */
   readonly todayIds: Accessor<string[]>;
+  /** A shared space's started tasks (doing); always empty in Personal. */
+  readonly doingIds: Accessor<string[]>;
   readonly doneIds: Accessor<string[]>;
   readonly undo: Accessor<UndoOffer | null>;
   /** One short line about the list: only that it is full. */
@@ -126,9 +129,19 @@ export class ListState {
           a.length === b.length && a.every((id, index) => id === b[index]),
       });
     const dayEnd = new DayEnd();
+    const today = (task: Task) =>
+      task.startAt === null || task.startAt < dayEnd.at();
+    // A shared space lists what someone started apart, under Doing. A task
+    // just finished there stays put while it settles (it keeps its doingAt).
+    const shared = this.shared;
     this.todayIds = ids(() =>
       this.open().filter(
-        (task) => task.startAt === null || task.startAt < dayEnd.at(),
+        (task) => today(task) && (!shared || task.doingAt === null),
+      ),
+    );
+    this.doingIds = ids(() =>
+      this.open().filter(
+        (task) => today(task) && shared && task.doingAt !== null,
       ),
     );
     this.doneIds = ids(this.done);
@@ -307,6 +320,14 @@ export class ListState {
       this.unsettle(id);
       if (stage === "doing") analytics.capture("task_started");
     }
+  }
+
+  /** Makes the task yours, in a shared space, whatever its stage. */
+  take(id: string): void {
+    const me = this.members().find((member) => member.you)?.id;
+    if (!me) return;
+    if (this.change((list, now) => list.take(id, me, now)))
+      analytics.capture("task_taken");
   }
 
   /** Plans the task for the hour starting at `startAt` (today or later); null takes it off the calendar. */

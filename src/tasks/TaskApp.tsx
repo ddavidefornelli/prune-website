@@ -189,6 +189,9 @@ function SpaceView(props: {
             {state.notice()}
           </p>
         </Show>
+        <Show when={state.shared && state.todayIds().length}>
+          <h2 class="stage-title">To do</h2>
+        </Show>
         <ul ref={ListMotion.attach} class="tasks" aria-label="To do">
           <For each={state.todayIds()}>
             {(id) => (
@@ -196,6 +199,20 @@ function SpaceView(props: {
             )}
           </For>
         </ul>
+        <Show when={state.doingIds().length}>
+          <section class="doing" aria-labelledby="doing-title">
+            <h2 id="doing-title" class="stage-title">
+              Doing
+            </h2>
+            <ul ref={ListMotion.attach} class="tasks" aria-label="Doing">
+              <For each={state.doingIds()}>
+                {(id) => (
+                  <TaskItem id={id} state={state} helper={helper} drag={drag} />
+                )}
+              </For>
+            </ul>
+          </section>
+        </Show>
         <DoneTasks state={state} />
         <SpaceFiles files={files} />
       </main>

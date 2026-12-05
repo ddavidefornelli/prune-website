@@ -37,7 +37,7 @@ export function cloudTask(title: string, fields: Partial<Task> = {}, minutesAgo 
   counter += 1;
   const at = Date.now() - minutesAgo * 60_000 - counter;
   const id = `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
-  return { id, title, done: false, createdAt: at, updatedAt: at, doneAt: null, startAt: null, notes: "", minutes: 60, doingAt: null, owner: null, ...fields };
+  return { id, title, done: false, createdAt: at, updatedAt: at, doneAt: null, startAt: null, notes: "", minutes: 60, doingAt: null, owner: null, takenAt: null, ...fields };
 }
 
 export interface RequestLog { path: string; body: Record<string, any>; authorization: string | undefined }
@@ -104,8 +104,8 @@ export const TOKEN = "0123456789abcdef0123456789abcdef";
 
 /**
  * planner_list's merge: removals, then saves where the newest edit wins. The
- * owner comes from the caller, never the browser: whoever adds a task, or
- * starts it.
+ * owner comes from the caller, never the browser: whoever adds a task,
+ * starts it, or takes it (a newer takenAt).
  */
 function applySync(state: { tasks: Task[]; full?: boolean }, save: Task[], remove: string[], caller: string): string[] {
   const rejected: string[] = [];
@@ -118,7 +118,13 @@ function applySync(state: { tasks: Task[]; full?: boolean }, save: Task[], remov
     } else if (state.tasks[index].updatedAt <= task.updatedAt) {
       const old = state.tasks[index];
       const started = task.doingAt != null && old.doingAt == null;
-      state.tasks[index] = { ...task, createdAt: old.createdAt, owner: started ? caller : old.owner };
+      const took = task.takenAt != null && (old.takenAt == null || task.takenAt > old.takenAt);
+      state.tasks[index] = {
+        ...task,
+        createdAt: old.createdAt,
+        owner: took || started ? caller : old.owner,
+        takenAt: took ? task.takenAt : old.takenAt,
+      };
     }
   }
   return rejected;
