@@ -56,6 +56,13 @@ export function MenuSheet(props: {
           >
             AI agents
           </button>
+          {/* Phones only: laptops have these at the foot of the page. */}
+          <a class="sheet-row is-phone-only" href="/about">
+            About
+          </a>
+          <a class="sheet-row is-phone-only" href="/privacy">
+            Terms & Privacy
+          </a>
           <button type="button" class="sheet-row" onClick={openCookieSettings}>
             Cookie settings
           </button>

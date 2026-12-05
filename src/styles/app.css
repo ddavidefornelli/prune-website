@@ -10,12 +10,22 @@
     --title: 36px;
   }
 }
+/* At least a screen tall, so the footer always sits at the end of the page. */
 .app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   max-width: var(--column);
   margin: 0 auto;
-  padding: 0 var(--gutter) calc(120px + env(safe-area-inset-bottom));
+  /* Phones: room for the add field fixed at the bottom. */
+  padding: 0 var(--gutter) calc(72px + env(safe-area-inset-bottom));
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+@media (min-width: 640px) {
+  .app {
+    padding-bottom: 32px;
+  }
 }
 /* Google's sign-in prompt where the browser has no FedCM: top-right, like
    Chrome's own. The CSP blocks the inline position Google would set. */
@@ -27,11 +37,26 @@
 }
 /* Names prune and what it is on the home page itself (Google's OAuth review). */
 .app-footer {
-  display: grid;
+  display: flex;
   gap: 4px;
-  margin-top: 56px;
+  margin-top: auto;
+  padding-top: 56px;
   color: var(--muted);
   font-size: var(--text-small);
+}
+/* Phones keep the page to the list: About and the terms are in the menu. */
+@media (max-width: 639px) {
+  .app-footer {
+    display: none;
+  }
+}
+@media (min-width: 640px) {
+  .is-phone-only {
+    display: none;
+  }
+}
+a.sheet-row {
+  text-decoration: none;
 }
 .app-footer p {
   margin: 0;
