@@ -5,7 +5,7 @@ import { SignInForm } from "../../tasks/components/SignInForm";
 import { browserStorage } from "../../tasks/task-storage";
 import { ConnectState } from "../connect-state";
 
-/** The prune, as in the sidebar. */
+/** The prune mark (scripts/brand/prune-mark.svg), in the text colour. */
 const Mark = () => (
   <svg class="connect-mark" viewBox="0 0 100 100" aria-hidden="true">
     <path d="M50 24C71 24 83 42 81 61C79 80 64 90 48 88C30 86 18 72 19 55C20 37 32 24 50 24Z" />

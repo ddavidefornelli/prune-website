@@ -17,8 +17,6 @@ export const STORAGE_KEYS = {
   spaceList: (spaceId: string) => `${SPACE_LIST_PREFIX}${spaceId}`,
   /** The spaces this account is in, and which one is open. */
   spaces: "prune:spaces:v1",
-  /** Whether the laptop sidebar of spaces is slid away. */
-  sidebar: "prune:sidebar:v1",
   /** Which tasks the helper can do, and its answers, for this browser's account. */
   helper: "prune:helper:v1",
   /** A shared list's link token, waiting to be joined (sessionStorage). */
@@ -31,8 +29,8 @@ export const STORAGE_KEYS = {
 
 /**
  * What earlier versions kept in the browser: the day planner's snapshot and
- * outbox, tour, hints, visits, insights, suggestions and focus sound volume,
- * and the per-account lists of the first list build. Nothing reads them, so
+ * outbox, tour, hints, visits, insights, suggestions, focus sound volume, the
+ * laptop sidebar's state, and the per-account lists of the first list build. Nothing reads them, so
  * they are removed on the next visit.
  */
 export const RETIRED_STORAGE_PREFIXES = [
@@ -45,6 +43,7 @@ export const RETIRED_STORAGE_PREFIXES = [
   "prune:insights:",
   "prune:suggestions:",
   "prune:focus-sound-volume:",
+  "prune:sidebar:",
 ] as const;
 
 /** Window events the app dispatches to itself. */

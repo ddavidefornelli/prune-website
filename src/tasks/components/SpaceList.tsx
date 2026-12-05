@@ -18,7 +18,7 @@ const GroupIcon = () => (
   </svg>
 );
 
-/** Every space, Personal first: tap one to open it. The laptop sidebar and the phone sheet. */
+/** Every space, Personal first: tap one to open it. The sheet behind the space name. */
 export function SpaceList(props: {
   spaces: SpaceState;
   onSelect?: () => void;
@@ -78,7 +78,7 @@ export function SpacesHeading(props: { onCreate: () => void }) {
   );
 }
 
-/** The space list on phones, from the space name in the header. */
+/** The space list, from the space name in the header. */
 export function SpaceSheet(props: {
   spaces: SpaceState;
   onCreate: () => void;

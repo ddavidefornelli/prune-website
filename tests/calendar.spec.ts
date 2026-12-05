@@ -287,7 +287,8 @@ test.describe("calendars and spaces", () => {
     // Personal shows no one else's busy time.
     await expect(page.locator(".calendar-busy")).toHaveCount(0);
 
-    await page.locator(".space-sidebar").getByRole("button", { name: "Trip" }).click();
+    await page.locator(".space-button").click();
+    await page.getByRole("dialog", { name: "Spaces" }).getByRole("button", { name: "Trip" }).click();
     await openCalendar(page);
     await page.locator(".calendar-scroll").evaluate((element) => (element.scrollTop = 0));
     const busy = page.locator(".calendar-busy");

@@ -69,12 +69,8 @@ test.describe("in a shared space", () => {
     backend.objects.set(`${GROUP_ID}/66666666-6666-4666-8666-666666666666`, Buffer.from("%PDF"));
     await openList(page);
     await addTask(page, "Mine");
-    const sidebar = page.locator(".space-sidebar");
-    if (await sidebar.isVisible()) await sidebar.getByRole("button", { name: "Trip" }).click();
-    else {
-      await page.locator(".space-button").click();
-      await page.getByRole("dialog", { name: "Spaces" }).getByRole("button", { name: "Trip" }).click();
-    }
+    await page.locator(".space-button").click();
+    await page.getByRole("dialog", { name: "Spaces" }).getByRole("button", { name: "Trip" }).click();
     await expect(row(page, "tickets.pdf")).toContainText("4 B");
     await files(page).getByRole("button", { name: "Open tickets.pdf" }).click();
     const preview = page.getByRole("dialog", { name: "tickets.pdf" });

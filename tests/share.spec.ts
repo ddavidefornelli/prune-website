@@ -5,15 +5,15 @@ const sheet = (page: Page) => page.getByRole("dialog", { name: "Share list" });
 const LINK = `http://127.0.0.1:4173/?join=${TOKEN}`;
 const shareButton = (page: Page) => page.getByRole("button", { name: /^(Share|Shared · \d+)$/ });
 
-/** Opens a space: from the sidebar on a laptop, from the sheet behind the space name on a phone. */
-async function openSpace(page: Page, name: string) {
-  const sidebar = page.locator(".space-sidebar");
-  if (await sidebar.isVisible()) {
-    await sidebar.getByRole("button", { name }).click();
-    return;
-  }
+/** The list of spaces, from the sheet behind the space name. */
+async function spacesSheet(page: Page) {
   await page.locator(".space-button").click();
-  const spaces = page.getByRole("dialog", { name: "Spaces" });
+  return page.getByRole("dialog", { name: "Spaces" });
+}
+
+/** Opens a space from the sheet behind the space name. */
+async function openSpace(page: Page, name: string) {
+  const spaces = await spacesSheet(page);
   await spaces.getByRole("button", { name }).click();
   await expect(spaces).toHaveCount(0);
 }
@@ -99,7 +99,7 @@ test.describe("opening a shared space's link", () => {
     backend.groups = [];
     await page.reload();
     await expect(page.getByRole("checkbox", { name: "My own errand" })).toBeVisible();
-    await expect(page.locator(".space-sidebar").getByRole("button", { name: "Trip" })).toHaveCount(0);
+    await expect((await spacesSheet(page)).getByRole("button", { name: "Trip" })).toHaveCount(0);
   });
 });
 
@@ -158,7 +158,6 @@ test.describe("on a phone", () => {
   test("the space name in the header opens the list of spaces", async ({ page, backend }) => {
     theirSpace(backend, ["99999999-9999-4999-8999-999999999999", ACCOUNT_ID]);
     await openList(page);
-    await expect(page.locator(".space-sidebar")).toBeHidden();
     await expect(page.locator(".space-button")).toHaveText("Personal");
     await openSpace(page, "Trip");
     await expect(page.locator(".space-button")).toHaveText("Trip");
@@ -171,7 +170,7 @@ test.describe("the + beside Spaces", () => {
 
   test("makes an empty space and opens it; Personal keeps its tasks", async ({ page, backend }) => {
     await openList(page);
-    await page.locator(".space-sidebar").getByRole("button", { name: "New space" }).click();
+    await (await spacesSheet(page)).getByRole("button", { name: "New space" }).click();
     const dialog = page.getByRole("dialog", { name: "New space" });
     await dialog.getByRole("textbox", { name: "Name" }).fill("Flat");
     await dialog.getByRole("button", { name: "Create" }).click();
@@ -200,7 +199,7 @@ test.describe("a guest pressing +", () => {
   test("signs in first, then names the space", async ({ page }) => {
     await openList(page);
     await addTask(page, "Plan the trip");
-    await page.locator(".space-sidebar").getByRole("button", { name: "New space" }).click();
+    await (await spacesSheet(page)).getByRole("button", { name: "New space" }).click();
     const dialog = page.getByRole("dialog", { name: "Share list" });
     await expect(dialog.getByRole("heading", { name: "New space" })).toBeVisible();
     await dialog.getByRole("textbox", { name: "Email" }).fill("alice@example.test");

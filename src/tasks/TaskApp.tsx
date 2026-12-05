@@ -22,13 +22,12 @@ import { MenuSheet } from "./components/MenuSheet";
 import { AgentState } from "../agents/agent-state";
 import { AgentSheet } from "../agents/components/AgentSheet";
 import { ShareSheet } from "./components/ShareSheet";
-import { SpaceList, SpaceSheet, SpacesHeading } from "./components/SpaceList";
+import { SpaceSheet } from "./components/SpaceList";
 import { TaskItem } from "./components/TaskItem";
 import { UndoBar } from "./components/UndoBar";
 import { HelperState } from "./helper-state";
 import { ListState } from "./list-state";
 import { ShareState } from "./share-state";
-import { SidebarState } from "./sidebar-state";
 import { SpaceState } from "./space-state";
 import { browserStorage } from "./task-storage";
 
@@ -50,8 +49,6 @@ export function TaskApp() {
   const agents = new AgentState(client);
   const [menuOpen, setMenuOpen] = createSignal(false);
   const [switcherOpen, setSwitcherOpen] = createSignal(false);
-  const sidebar = new SidebarState(storage);
-  onCleanup(sidebar.listen());
   const people = () => spaces.open()?.people ?? 1;
 
   // One come-back notification a day: asked for as soon as prune opens,
@@ -77,36 +74,7 @@ export function TaskApp() {
   });
 
   return (
-    <div
-      class="app has-spaces"
-      classList={{ "sidebar-closed": !sidebar.open() }}
-    >
-      <button
-        type="button"
-        class="sidebar-toggle"
-        aria-label={sidebar.open() ? "Hide spaces" : "Show spaces"}
-        aria-controls="space-sidebar"
-        aria-expanded={sidebar.open()}
-        onClick={() => sidebar.toggle()}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="5" width="17" height="14" rx="3" />
-          <path d="M9.5 5v14" />
-        </svg>
-      </button>
-      <aside id="space-sidebar" class="space-sidebar">
-        <span class="wordmark">
-          {/* The prune (scripts/brand/prune-mark.svg), in the text colour. */}
-          <svg class="wordmark-mark" viewBox="0 0 100 100" aria-hidden="true">
-            <path d="M50 24C71 24 83 42 81 61C79 80 64 90 48 88C30 86 18 72 19 55C20 37 32 24 50 24Z" />
-            <path class="wordmark-cut" d="M51 30C43 46 43 68 50 84" />
-            <path class="wordmark-stem" d="M50 25C50 18 53 12 59 8" />
-          </svg>
-          prune
-        </span>
-        <SpacesHeading onCreate={() => void share.startCreate()} />
-        <SpaceList spaces={spaces} />
-      </aside>
+    <div class="app">
       <header class="app-header">
         <button
           type="button"
