@@ -38,6 +38,7 @@ test("everyday list and menu workflows do not violate CSP", async ({ page }) => 
   await page.getByRole("checkbox", { name: "Renamed under CSP" }).check();
   await page.getByRole("button", { name: "Done 1" }).click();
   await synced(page);
+  await openMenu(page);
   await page.getByRole("link", { name: "Terms & Privacy", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Terms & Privacy" })).toBeVisible();
   expect(violations).toEqual([]);

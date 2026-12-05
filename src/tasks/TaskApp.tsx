@@ -199,12 +199,6 @@ function SpaceView(props: {
         <DoneTasks state={state} />
         <SpaceFiles files={files} />
       </main>
-      <footer class="app-footer">
-        <p>
-          <a href="/about">About</a>
-          <a href="/privacy">Terms & Privacy</a>
-        </p>
-      </footer>
       <UndoBar state={state} />
       <HelperSheet helper={helper} list={state} />
     </>

@@ -43,8 +43,9 @@ test.describe("a new visitor", () => {
     expect(backend.guests).toHaveLength(1);
   });
 
-  test("the list's footer opens the terms and privacy notice, and reading it sends nothing", async ({ page, backend }) => {
+  test("the menu opens the terms and privacy notice, and reading it sends nothing", async ({ page, backend }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("link", { name: "Terms & Privacy" }).click();
     await expect(page).toHaveURL(/\/privacy$/);
     const dialog = page.getByRole("main");
