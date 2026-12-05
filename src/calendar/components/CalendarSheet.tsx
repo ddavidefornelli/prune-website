@@ -270,7 +270,8 @@ const at = (day: Date, minutes: number) =>
 function WhenFields(props: {
   startAt: number;
   minutes: number;
-  onStart: (start: number) => void;
+  /** False when the start was refused (a day already gone). */
+  onStart: (start: number) => boolean;
   onMinutes: (minutes: number) => void;
 }) {
   const day = () => midnight(props.startAt);
@@ -322,13 +323,18 @@ function WhenFields(props: {
             type="date"
             aria-label="Day"
             required
+            min={dateValue(Date.now())}
             value={dateValue(props.startAt)}
             onChange={(event) => {
-              const [year, month, date] = event.currentTarget.value
-                .split("-")
-                .map(Number);
-              if (!year || !month || !date) return;
-              props.onStart(at(new Date(year, month - 1, date), startMinute()));
+              const input = event.currentTarget;
+              const [year, month, date] = input.value.split("-").map(Number);
+              const start =
+                year && month && date
+                  ? at(new Date(year, month - 1, date), startMinute())
+                  : null;
+              // A day already gone (typed past the picker's min): back as it was.
+              if (start === null || !props.onStart(start))
+                input.value = dateValue(props.startAt);
             }}
           />
         </label>
@@ -340,9 +346,11 @@ function WhenFields(props: {
             <select
               aria-label="Starts"
               value={String(startMinute())}
-              onChange={(event) =>
-                props.onStart(at(day(), Number(event.currentTarget.value)))
-              }
+              onChange={(event) => {
+                const select = event.currentTarget;
+                if (!props.onStart(at(day(), Number(select.value))))
+                  select.value = String(startMinute());
+              }}
             >
               <For each={starts()}>
                 {(minute) => (

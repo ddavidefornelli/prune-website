@@ -318,3 +318,22 @@ test("the list shows today's tasks and unplanned ones; later days stay on the ca
   // Still there, on the calendar.
   expect(backend.tasks.some((task) => task.title === "Tomorrow")).toBe(true);
 });
+
+test("nothing can be planned on a day already gone", async ({ page, backend }) => {
+  const day = 86_400_000;
+  backend.tasks = [cloudTask("Call the bank", { startAt: todayAt(10) })];
+  await openList(page);
+  await calendar(page).getByRole("button", { name: "Open calendar" }).click();
+  await isOpen(page);
+  // The picker starts at today.
+  await calendar(page).getByRole("button", { name: /^Call the bank, / }).click();
+  const input = page.getByRole("dialog").getByLabel("Day");
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const ymd = (time: number) => { const d = new Date(time); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  await expect(input).toHaveAttribute("min", ymd(Date.now()));
+  // Typed past the picker: refused, and the day stays.
+  await input.fill(ymd(Date.now() - day));
+  await input.dispatchEvent("change");
+  await expect(input).toHaveValue(ymd(todayAt(10)));
+  expect(backend.tasks[0].startAt).toBe(todayAt(10));
+});

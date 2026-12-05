@@ -230,6 +230,11 @@
   border-left: 1px solid var(--line);
   cursor: pointer;
 }
+/* A day already gone: its plans show, nothing new goes on it. */
+.calendar-column.is-past {
+  background: color-mix(in srgb, var(--hover) 60%, transparent);
+  cursor: default;
+}
 
 .calendar-item,
 .calendar-drop {

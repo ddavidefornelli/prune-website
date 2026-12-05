@@ -7,6 +7,7 @@ import {
   onMount,
   Show,
 } from "solid-js";
+import { DayEnd } from "../../tasks/day-end";
 import type { ListState } from "../../tasks/list-state";
 import { TaskList } from "../../tasks/task-list";
 import type { Task } from "../../tasks/types";
@@ -163,7 +164,10 @@ export function Calendar(props: {
         23,
         Math.max(0, Math.floor((y - grid.top) / hourHeight())),
       );
-      return { kind: "slot", start: calendar().week().at(order[column], hour) };
+      const start = calendar().week().at(order[column], hour);
+      // Days already gone take nothing.
+      if (!DayEnd.plannable(start)) return { kind: "calendar" };
+      return { kind: "slot", start };
     });
     props.drag.setView({
       reveal: () => {
@@ -206,14 +210,22 @@ export function Calendar(props: {
       23,
       Math.max(0, Math.floor((event.clientY - box.top) / hourHeight())),
     );
-    setSheet({ kind: "plan", start: calendar().week().at(day, hour) });
+    const start = calendar().week().at(day, hour);
+    if (DayEnd.plannable(start)) setSheet({ kind: "plan", start });
   }
+
+  /** A day of the week shown that is over: nothing can be planned on it. */
+  const past = (day: number) =>
+    calendar().week().at(day, 24) <= DayEnd.start(now());
 
   /** The + in the bar: a new task at the next hour today, or the morning of the day shown. */
   function addAtNextHour(): void {
-    const day = calendar().wide()
+    const shownDay = calendar().wide()
       ? Math.max(0, today())
       : calendar().day();
+    // A day already gone plans today instead.
+    if (past(shownDay)) calendar().showToday();
+    const day = past(shownDay) ? today() : shownDay;
     const hour =
       day === today()
         ? Math.min(23, new Date().getHours() + 1)
@@ -348,7 +360,10 @@ export function Calendar(props: {
                 {(day) => (
                   <div
                     class="calendar-column"
-                    classList={{ "is-today": today() === day }}
+                    classList={{
+                      "is-today": today() === day,
+                      "is-past": past(day),
+                    }}
                     onClick={(event) => tapHours(event, day)}
                   >
                     <For each={busy()[day]}>

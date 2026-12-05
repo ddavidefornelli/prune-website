@@ -83,8 +83,8 @@ test("an agent plans, changes, ticks and deletes tasks across spaces", async () 
   const { spaces } = await tool("list_spaces");
   assert.deepEqual(spaces.map((s) => [s.name, s.shared, s.people]), [["Personal", false, 1], ["Trip", true, 2]]);
 
-  const { task } = await tool("add_task", { title: " Book flights ", space: "trip", start: "2026-12-20T09:00:00+01:00", minutes: 45, notes: "Window seat" });
-  assert.deepEqual([task.title, task.start, task.minutes, task.notes, task.done], ["Book flights", "2026-12-20T08:00:00.000Z", 45, "Window seat", false]);
+  const { task } = await tool("add_task", { title: " Book flights ", space: "trip", start: "2099-12-20T09:00:00+01:00", minutes: 45, notes: "Window seat" });
+  assert.deepEqual([task.title, task.start, task.minutes, task.notes, task.done], ["Book flights", "2099-12-20T08:00:00.000Z", 45, "Window seat", false]);
 
   // The friend sees it in the shared space, as their browser would.
   await as(db, friend);
@@ -112,6 +112,8 @@ test("mistakes come back as tool errors the agent can fix", async () => {
   assert.match((await tool("add_task", {})).error, /title/);
   assert.match((await tool("add_task", { title: "x", start: "tomorrow 9am" })).error, /ISO 8601/);
   assert.match((await tool("add_task", { title: "x", start: "2026-12-20T09:00:00" })).error, /offset/);
+  // Never on a day already gone, in the start's own offset.
+  assert.match((await tool("add_task", { title: "x", start: "2020-01-01T09:00:00+01:00" })).error, /day before today/);
   assert.match((await tool("add_task", { title: "x", minutes: 5 })).error, /minutes/);
   assert.match((await tool("list_tasks", { space: "Work" })).error, /No space "Work"\. Spaces: "Personal"/);
   assert.match((await tool("update_task", { id: "nope" })).error, /task id/);

@@ -162,7 +162,10 @@ class ToolInput {
     return value;
   }
 
-  /** A start time in milliseconds; null clears it. */
+  /**
+   * A start time in milliseconds; null clears it. Never on a day before
+   * today, as the start's own offset reckons days.
+   */
   time(name: string): number | null | undefined {
     const value = this.args[name];
     if (value === undefined) return undefined;
@@ -175,6 +178,16 @@ class ToolInput {
       throw new ToolError(
         `${name} must be an ISO 8601 time with its offset, like 2026-12-20T09:00:00+01:00, or null.`,
       );
+    const text = value as string;
+    const offset = text.endsWith("Z")
+      ? 0
+      : (text.slice(-6, -5) === "-" ? -1 : 1) *
+        (Number(text.slice(-5, -3)) * 60 + Number(text.slice(-2)));
+    const today = new Date(Date.now() + offset * 60_000)
+      .toISOString()
+      .slice(0, 10);
+    if (text.slice(0, 10) < today)
+      throw new ToolError(`${name} can't be on a day before today.`);
     return ms;
   }
 }

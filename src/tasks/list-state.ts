@@ -217,6 +217,7 @@ export class ListState {
    * is planned on the calendar from that moment.
    */
   add(title: string, startAt: number | null = null): boolean {
+    if (!DayEnd.plannable(startAt)) return false;
     if (!TaskList.cleanTitle(title)) return false;
     const id = crypto.randomUUID();
     const added = this.change((list, now) => {
@@ -251,8 +252,9 @@ export class ListState {
     } else this.unsettle(id);
   }
 
-  /** Plans the task for the hour starting at `startAt`; null takes it off the calendar. */
+  /** Plans the task for the hour starting at `startAt` (today or later); null takes it off the calendar. */
   schedule(id: string, startAt: number | null): boolean {
+    if (!DayEnd.plannable(startAt)) return false;
     if (!this.change((list, now) => list.schedule(id, startAt, now)))
       return false;
     analytics.capture(startAt === null ? "task_unscheduled" : "task_scheduled");

@@ -34,6 +34,18 @@ export class DayEnd {
     });
   }
 
+  /** The local midnight that began `time`'s day. */
+  static start(time: number): number {
+    const day = new Date(time);
+    day.setHours(0, 0, 0, 0);
+    return day.getTime();
+  }
+
+  /** A plan may start today or later, never on a day already gone. */
+  static plannable(startAt: number | null): boolean {
+    return startAt === null || startAt >= DayEnd.start(Date.now());
+  }
+
   /** The local midnight after `time`. */
   static after(time: number): number {
     const next = new Date(time);
