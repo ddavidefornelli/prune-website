@@ -66,11 +66,6 @@ export function SpaceFiles(props: { files: FilesState }) {
     files()
       .uploads()
       .filter((upload) => upload.folder === files().folder());
-  const empty = () =>
-    files().ready() &&
-    !files().folders().length &&
-    !files().files().length &&
-    !uploadsHere().length;
 
   async function createFolder(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -275,12 +270,6 @@ export function SpaceFiles(props: { files: FilesState }) {
           )}
         </For>
       </ul>
-
-      <Show when={empty() && !naming()}>
-        <p class="files-empty">
-          {files().folder() === null ? "No files yet" : "Empty folder"}
-        </p>
-      </Show>
 
       <Show when={previewed()}>
         {(file) => (

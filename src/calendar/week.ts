@@ -14,41 +14,37 @@ export interface Placed<T> extends DayItem<T> {
 }
 
 /**
- * A Monday-to-Sunday week in the browser's time zone. Days are built from
+ * Seven days from a given day (today, as the calendar opens) in the browser's
+ * time zone. Days are built from
  * dates, not by adding 24 hours, so a daylight-saving change never shifts them.
  */
 export class Week {
-  /** Midnight on Monday, local time. */
+  /** Midnight on the first day, local time. */
   readonly start: number;
   readonly days: readonly Date[];
 
-  private constructor(monday: Date) {
-    this.start = monday.getTime();
+  private constructor(first: Date) {
+    this.start = first.getTime();
     this.days = Array.from(
       { length: CALENDAR.days },
       (_, index) =>
         new Date(
-          monday.getFullYear(),
-          monday.getMonth(),
-          monday.getDate() + index,
+          first.getFullYear(),
+          first.getMonth(),
+          first.getDate() + index,
         ),
     );
   }
 
-  /** The week that holds `time`. */
+  /** The seven days starting on the day of `time`. */
   static of(time: number): Week {
     const date = new Date(time);
-    const fromMonday = (date.getDay() + 6) % 7;
     return new Week(
-      new Date(
-        date.getFullYear(),
-        date.getMonth(),
-        date.getDate() - fromMonday,
-      ),
+      new Date(date.getFullYear(), date.getMonth(), date.getDate()),
     );
   }
 
-  /** Midnight after Sunday. */
+  /** Midnight after the last day. */
   get end(): number {
     const last = this.days[CALENDAR.days - 1];
     return new Date(

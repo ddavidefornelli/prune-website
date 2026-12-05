@@ -212,6 +212,12 @@
   display: grid;
   flex: 1;
   grid-template-columns: repeat(var(--columns), 1fr);
+  /* The hours keep their lines: the one exception to no lines. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0 1px,
+    transparent 1px var(--hour-height)
+  );
 }
 .calendar-column {
   position: relative;

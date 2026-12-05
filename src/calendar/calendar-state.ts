@@ -42,7 +42,7 @@ export type HitTest = (x: number, y: number) => DropTarget;
  */
 export class CalendarState {
   readonly week: Accessor<Week>;
-  /** The day shown on phones (0 = Monday). */
+  /** The day shown on phones (0 = the first day, today as it opens). */
   readonly day: Accessor<number>;
   /** Opened with its button: stays open until closed the same way. */
   readonly pinned: Accessor<boolean>;

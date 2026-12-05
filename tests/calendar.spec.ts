@@ -191,8 +191,7 @@ test.describe("on a phone, by touch", () => {
     const day = await page.locator(".calendar-day.is-selected").evaluate((el) => [...el.parentElement!.children].indexOf(el));
     const shown = await page.evaluate((index) => {
       const now = new Date();
-      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-      return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index, 4).getTime();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + index, 4).getTime();
     }, day);
     expect(backend.tasks[0].startAt).toBe(shown);
     // It did not also open the task for editing.

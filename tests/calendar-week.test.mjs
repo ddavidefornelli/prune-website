@@ -24,15 +24,15 @@ test("lists saved before the calendar read as unplanned; a bad start is refused"
   assert.deepEqual(list.tasks.map((task) => [task.id, task.startAt]), [[id(1), null]]);
 });
 
-test("a week runs Monday to Sunday in local time, whatever the day it starts from", () => {
+test("the calendar's seven days start on today, in local time", () => {
   const sunday = new Date(2026, 10, 29, 23, 30).getTime();
   const week = Week.of(sunday);
-  assert.equal(week.start, new Date(2026, 10, 23).getTime());
-  assert.equal(week.end, new Date(2026, 10, 30).getTime());
-  assert.equal(week.dayOf(sunday), 6);
+  assert.equal(week.start, new Date(2026, 10, 29).getTime());
+  assert.equal(week.end, new Date(2026, 11, 6).getTime());
+  assert.equal(week.dayOf(sunday), 0);
   assert.equal(week.dayOf(week.end), -1);
-  assert.equal(week.at(2, 14), new Date(2026, 10, 25, 14).getTime());
-  assert.equal(week.minutes(2, new Date(2026, 10, 25, 9, 30).getTime()), 570);
+  assert.equal(week.at(2, 14), new Date(2026, 11, 1, 14).getTime());
+  assert.equal(week.minutes(2, new Date(2026, 11, 1, 9, 30).getTime()), 570);
   assert.equal(week.shift(1).start, week.end);
   assert.equal(week.shift(-1).shift(1).start, week.start);
 });
@@ -42,7 +42,7 @@ test("a week across a daylight-saving change keeps its days at midnight", () => 
   for (const date of [new Date(2026, 2, 29, 12), new Date(2026, 9, 25, 12), new Date(2026, 2, 8, 12), new Date(2026, 10, 1, 12)]) {
     const week = Week.of(date.getTime());
     for (const day of week.days) assert.deepEqual([day.getHours(), day.getMinutes()], [0, 0]);
-    assert.equal(week.dayOf(date.getTime()), (date.getDay() + 6) % 7);
+    assert.equal(week.dayOf(date.getTime()), 0);
   }
 });
 

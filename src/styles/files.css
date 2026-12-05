@@ -165,12 +165,6 @@
   fill: currentColor;
   stroke: none;
 }
-.files-empty {
-  margin: 0;
-  padding: 14px 2px 0;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
 .files .notice {
   margin: 10px 0 0;
 }

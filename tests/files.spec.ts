@@ -12,14 +12,14 @@ async function upload(page: Page, name: string, text: string) {
 
 test("a guest makes folders, uploads, renames, moves, downloads and deletes files", async ({ page, backend }) => {
   await openList(page);
-  await expect(files(page).getByText("No files yet")).toBeVisible();
+  await expect(files(page).locator(".file-row")).toHaveCount(0);
 
   await files(page).getByRole("button", { name: "New folder" }).click();
   await files(page).getByRole("textbox", { name: "Folder name" }).fill("Docs");
   await files(page).getByRole("textbox", { name: "Folder name" }).press("Enter");
   await files(page).getByRole("button", { name: /^Docs/ }).click();
   await expect(files(page).getByRole("navigation", { name: "Folders" })).toContainText("Files/Docs");
-  await expect(files(page).getByText("Empty folder")).toBeVisible();
+  await expect(files(page).locator(".file-row")).toHaveCount(0);
 
   await upload(page, "notes.txt", "hello world");
   expect(backend.files).toHaveLength(1);
@@ -43,7 +43,7 @@ test("a guest makes folders, uploads, renames, moves, downloads and deletes file
   await files(page).getByRole("button", { name: "More for plan.txt" }).click();
   await page.getByRole("dialog", { name: "plan.txt" }).getByRole("button", { name: "Move" }).click();
   await page.getByRole("dialog", { name: "plan.txt" }).getByRole("button", { name: "Files" }).click();
-  await expect(files(page).getByText("Empty folder")).toBeVisible();
+  await expect(files(page).locator(".file-row")).toHaveCount(0);
   await files(page).getByRole("button", { name: "Files", exact: true }).click();
   await expect(row(page, "plan.txt")).toBeVisible();
 
@@ -55,7 +55,7 @@ test("a guest makes folders, uploads, renames, moves, downloads and deletes file
   page.once("dialog", (dialog) => void dialog.accept());
   await files(page).getByRole("button", { name: "More for plan.txt" }).click();
   await page.getByRole("dialog", { name: "plan.txt" }).getByRole("button", { name: "Delete" }).click();
-  await expect(files(page).getByText("No files yet")).toBeVisible();
+  await expect(files(page).locator(".file-row")).toHaveCount(0);
   expect(backend.files).toHaveLength(0);
 });
 
