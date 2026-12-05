@@ -17,6 +17,22 @@
   padding-left: max(var(--gutter), env(safe-area-inset-left));
   padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
+/* Names prune and what it is on the home page itself (Google's OAuth review). */
+.app-footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 56px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.app-footer p {
+  margin: 0;
+}
+.app-footer a {
+  margin-right: 16px;
+  color: inherit;
+  text-decoration: none;
+}
 .app-header {
   position: sticky;
   top: 0;

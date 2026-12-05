@@ -14,6 +14,7 @@ import { AccountClient } from "../cloud/account";
 import { SpaceFiles } from "../files/components/SpaceFiles";
 import { FilesState } from "../files/files-state";
 import { PushNotifications } from "../cloud/push";
+import { APP_NAME } from "../shared/about-page";
 import { ListChannel } from "../cloud/realtime";
 import { AddTask } from "./components/AddTask";
 import { DoneTasks } from "./components/DoneTasks";
@@ -199,6 +200,13 @@ function SpaceView(props: {
         <DoneTasks state={state} />
         <SpaceFiles files={files} />
       </main>
+      <footer class="app-footer">
+        <p>{APP_NAME} is a minimal to-do list: no sign-up, open it and type.</p>
+        <p>
+          <a href="/about">About</a>
+          <a href="/privacy">Terms & Privacy</a>
+        </p>
+      </footer>
       <UndoBar state={state} />
       <HelperSheet helper={helper} list={state} />
     </>
