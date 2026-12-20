@@ -35,6 +35,10 @@
   --header: 72px;
   --title: 28px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* The pointers (public/cursors): an outlined arrow over the page, the same
+     arrow filled black over anything that reacts to a click. */
+  --cursor: url("/cursors/arrow.svg") 3 3, default;
+  --cursor-action: url("/cursors/pointer.svg") 3 3, pointer;
 }
 
 *,
@@ -45,6 +49,51 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  cursor: var(--cursor);
+}
+/* With a mouse the page draws the pointer itself (src/smart-pointer.ts): the
+   system cursor is a blank image, and which blank says which arrow to draw. */
+html.has-smart-pointer {
+  --cursor: url("/cursors/blank.svg?page") 3 3, none;
+  --cursor-action: url("/cursors/blank.svg?action") 3 3, none;
+}
+.smart-pointer {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+.smart-pointer.is-shown {
+  opacity: 1;
+}
+.smart-pointer svg {
+  overflow: visible;
+}
+a[href],
+label,
+select,
+summary {
+  cursor: var(--cursor-action);
+}
+input,
+textarea,
+[contenteditable="true"] {
+  cursor: text;
+}
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"],
+input[type="date"],
+input[type="time"] {
+  cursor: var(--cursor-action);
 }
 body {
   margin: 0;
@@ -65,10 +114,10 @@ textarea {
   color: inherit;
 }
 button {
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 button:disabled {
-  cursor: default;
+  cursor: var(--cursor);
   opacity: 0.5;
 }
 :focus-visible {

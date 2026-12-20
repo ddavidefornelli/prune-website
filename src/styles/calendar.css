@@ -100,7 +100,7 @@
   .calendar-step:hover {
     color: var(--ink);
   }
-  .calendar-day:hover {
+  button.calendar-day:hover {
     background: var(--hover);
   }
 }
@@ -201,12 +201,12 @@
 .calendar-column {
   position: relative;
   min-width: 0;
-  cursor: pointer;
+  cursor: var(--cursor-action);
 }
 /* A day already gone: its plans show, nothing new goes on it. */
 .calendar-column.is-past {
   background: color-mix(in srgb, var(--hover) 60%, transparent);
-  cursor: default;
+  cursor: var(--cursor);
 }
 
 .calendar-item,
@@ -239,7 +239,7 @@
   background: var(--ink);
   color: var(--on-ink);
   font-weight: 500;
-  cursor: grab;
+  cursor: var(--cursor-action);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
@@ -450,7 +450,7 @@
   color: var(--ink);
   font-size: var(--text);
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
+  cursor: var(--cursor-action);
   transition: background-color 0.15s;
 }
 .calendar-when-times .calendar-field + .calendar-when-dash + .calendar-field {
@@ -476,7 +476,7 @@
   border: 0;
   opacity: 0;
   font-size: 16px;
-  cursor: pointer;
+  cursor: var(--cursor-action);
   appearance: none;
 }
 @media (hover: hover) {
@@ -634,7 +634,7 @@
 }
 html.is-dragging,
 html.is-dragging * {
-  cursor: grabbing !important;
+  cursor: var(--cursor-action) !important;
   -webkit-user-select: none;
   user-select: none;
 }

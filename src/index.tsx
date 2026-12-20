@@ -5,12 +5,14 @@ import App from "./App";
 import { ShareState } from "./tasks/share-state";
 import { PRODUCTION_ORIGINS } from "./shared/site";
 import { SmoothScroll } from "./smooth-scroll";
+import { SmartPointer } from "./smart-pointer";
 import "./styles/app.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("The app root is missing.");
 
 SmoothScroll.install();
+SmartPointer.install();
 
 // A shared list's link: its token leaves the address bar before anything records it.
 ShareState.takeInvite();

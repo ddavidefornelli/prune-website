@@ -1,4 +1,5 @@
 import { onCleanup, onMount, splitProps, type JSX } from "solid-js";
+import { APP_EVENTS } from "../shared/storage-keys";
 
 interface DialogProps extends JSX.DialogHtmlAttributes<HTMLDialogElement> {
   onDismiss: () => void;
@@ -17,6 +18,7 @@ export function Dialog(props: DialogProps) {
   onMount(() => {
     const opener = document.activeElement;
     dialog.showModal();
+    window.dispatchEvent(new Event(APP_EVENTS.topLayerChanged));
     local.initialFocus?.(dialog);
     onCleanup(() => {
       dialog.close();

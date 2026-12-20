@@ -106,12 +106,12 @@ test.describe("a new visitor", () => {
     }
   });
 
-  test("the page stays light: no artwork, no webfont, no images", async ({ page }) => {
+  test("the page stays light: no artwork, no webfont, no images (but the pointers)", async ({ page }) => {
     const requested: string[] = [];
     page.on("request", (request) => requested.push(new URL(request.url()).pathname));
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    expect(requested.filter((path) => /\.(png|jpe?g|webp|svg|woff2?|ttf|otf)$/.test(path) && !/icon/.test(path))).toEqual([]);
+    expect(requested.filter((path) => /\.(png|jpe?g|webp|svg|woff2?|ttf|otf)$/.test(path) && !/icon|^\/cursors\//.test(path))).toEqual([]);
   });
 });
 

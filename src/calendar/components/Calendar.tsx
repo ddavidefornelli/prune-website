@@ -276,30 +276,52 @@ export function Calendar(props: {
         </button>
         <div ref={(element) => (strip = element)} class="calendar-days">
           <Index each={calendar().week().days}>
-            {(date, day) => (
-              <button
-                type="button"
-                class="calendar-day"
-                classList={{
-                  "is-today": today() === day,
-                  "is-selected": !calendar().wide() && calendar().day() === day,
-                }}
-                aria-pressed={!calendar().wide() && calendar().day() === day}
-                aria-label={CalendarFormat.day(date())}
-                onClick={() => {
-                  calendar().showDay(day);
-                  if (!calendar().open()) calendar().toggle();
-                }}
-              >
-                <span class="calendar-weekday">
-                  {CalendarFormat.weekday(date(), calendar().wide())}
-                </span>
-                <span class="calendar-date">{date().getDate()}</span>
-                <span class="calendar-dots" aria-hidden="true">
-                  <For each={dots(day)}>{() => <span />}</For>
-                </span>
-              </button>
-            )}
+            {(date, day) => {
+              const label = () => (
+                <>
+                  <span class="calendar-weekday">
+                    {CalendarFormat.weekday(date(), calendar().wide())}
+                  </span>
+                  <span class="calendar-date">{date().getDate()}</span>
+                  <span class="calendar-dots" aria-hidden="true">
+                    <For each={dots(day)}>{() => <span />}</For>
+                  </span>
+                </>
+              );
+              // Laptops see the whole week below: the days are just labels.
+              // Phones see one day: a tap picks which.
+              return (
+                <Show
+                  when={!calendar().wide()}
+                  fallback={
+                    <div
+                      class="calendar-day"
+                      classList={{ "is-today": today() === day }}
+                      aria-label={CalendarFormat.day(date())}
+                    >
+                      {label()}
+                    </div>
+                  }
+                >
+                  <button
+                    type="button"
+                    class="calendar-day"
+                    classList={{
+                      "is-today": today() === day,
+                      "is-selected": calendar().day() === day,
+                    }}
+                    aria-pressed={calendar().day() === day}
+                    aria-label={CalendarFormat.day(date())}
+                    onClick={() => {
+                      calendar().showDay(day);
+                      if (!calendar().open()) calendar().toggle();
+                    }}
+                  >
+                    {label()}
+                  </button>
+                </Show>
+              );
+            }}
           </Index>
         </div>
       </div>

@@ -45,4 +45,6 @@ export const RETIRED_STORAGE_PREFIXES = [
 /** Window events the app dispatches to itself. */
 export const APP_EVENTS = {
   openPrivacyPreferences: "prune:preferences:open",
+  /** A sheet opened in the top layer: the smart pointer moves back above it. */
+  topLayerChanged: "prune:top-layer",
 } as const;
