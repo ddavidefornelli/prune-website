@@ -73,8 +73,6 @@ export interface Backend {
   helperRuns: Map<string, Record<string, any>>;
   /** Answers each user started. */
   helperStarts: Record<string, number>;
-  /** Emails a sign-in code was sent to. */
-  codesSent: string[];
   /** Group spaces (Personal is `tasks` above, for whoever syncs). */
   groups: GroupSpace[];
   /** planner_agents: AI agent keys, with whose they are. */
@@ -145,7 +143,7 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
   /** The cloud's list when the test starts (wrapped: test.use reads a bare array as [value, options]). */
   seed: [{ tasks: [] }, { option: true }],
   backend: async ({ context, visitor, seed }, use) => {
-    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, codesSent: [], groups: [], calendar: { elsewhere: [], busy: [] }, agents: [], agentCodes: [], folders: [], files: [], objects: new Map() };
+    const state: Backend = { tasks: structuredClone(seed.tasks), requests: [], syncs: [], guests: [], guestsDisabled: false, offline: false, failSyncs: null, isDeleted: false, deletedAt: null, full: false, removedUsers: [], refreshes: [], refreshRevoked: false, helperCalls: [], helperRuns: new Map(), helperStarts: {}, groups: [], calendar: { elsewhere: [], busy: [] }, agents: [], agentCodes: [], folders: [], files: [], objects: new Map() };
     const initial = visitor === "account" ? session(ACCOUNT_ID, false) : visitor === "guest" ? session(GUEST_ID, true) : null;
     // Seed once per browser context, not on reload or each new tab.
     await context.addInitScript(({ initialSession, authKey, privacyKey, version }) => {
@@ -191,13 +189,6 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
         return;
       }
       if (url.pathname === "/auth/v1/logout") { await route.fulfill({ status: 204, headers }); return; }
-      if (url.pathname === "/auth/v1/otp") { state.codesSent.push(body.email); await send({}); return; }
-      // The code 123456 signs in to the account from before guests.
-      if (url.pathname === "/auth/v1/verify") {
-        if (body.token !== "123456") { await send({ code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" }, 403); return; }
-        await send(session(ACCOUNT_ID, false));
-        return;
-      }
       if (url.pathname === "/functions/v1/task-helper") {
         state.helperCalls.push(body);
         if (!caller) { await send({ code: "unauthorized", message: "Open prune again to continue." }, 401); return; }
@@ -335,10 +326,8 @@ export const test = base.extend<{ backend: Backend; visitor: Visitor; seed: { ta
         }
         if (body.p_action === "erase") { state.tasks = []; await send({ tasks: [], rejected: [] }); return; }
         // Spaces: Personal is `state.tasks`; group spaces are `state.groups`.
-        const anonymous = Boolean(claims(authorization).is_anonymous);
         const group = (id: unknown) => state.groups.find((g) => g.id === id);
         const missing = () => send({ code: "PT404", message: "This space isn't available any more." }, 404);
-        if (["share", "join", "create"].includes(body.p_action) && anonymous) { await send({ code: "PT400", message: "Sign in to share a list." }, 400); return; }
         if (body.p_action === "join") {
           const found = state.groups.find((g) => g.token === args.token);
           if (!found) { await send({ code: "PT404", message: "This link doesn't work any more. Ask for a new one." }, 404); return; }

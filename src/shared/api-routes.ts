@@ -8,11 +8,6 @@ export const SUPABASE_ROUTES = {
   user: "/auth/v1/user",
   token: "/auth/v1/token",
   signOut: "/auth/v1/logout",
-  /** Emails a six-digit sign-in code. */
-  otp: "/auth/v1/otp",
-  verify: "/auth/v1/verify",
-  /** Google sign-in starts here (a page load, not a fetch). */
-  authorize: "/auth/v1/authorize",
   planner: "/rest/v1/rpc/planner_call",
   list: "/rest/v1/rpc/planner_list",
   emailUnsubscribe: "/functions/v1/email-unsubscribe",

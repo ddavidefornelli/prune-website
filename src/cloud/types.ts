@@ -6,7 +6,8 @@ import type { RealtimeAccess } from "./realtime.ts";
 /**
  * Whose list this browser syncs. Everyone starts as a guest: a Supabase
  * anonymous user, created on first use, with no email. Accounts made before
- * guests (Google or an emailed code) keep working where they are signed in.
+ * guests (Google or an emailed code) keep working where they are signed in;
+ * nobody signs in any more.
  */
 export interface Account {
   /** The project and user id: what the device's list belongs to. */
@@ -45,18 +46,6 @@ export interface CloudTransport {
   upload(accountKey: string, path: string, file: Blob): Promise<void>;
   /** Downloads a space file's bytes, as `accountKey`. */
   download(accountKey: string, path: string): Promise<Blob>;
-  /** Emails a sign-in code. */
-  sendCode(email: string): Promise<void>;
-  /** Signs this browser in with an emailed code; false when the code is wrong. */
-  verifyCode(email: string, code: string): Promise<boolean>;
-  /** Where to send the browser to sign in with Google. */
-  startGoogle(redirectTo: string): Promise<string>;
-  /** Finishes a Google sign-in this browser started; false when it started none. */
-  finishGoogle(code: string): Promise<boolean>;
-  /** Signs this browser in with an ID token from Google's sign-in prompt. */
-  googleIdToken(idToken: string, nonce: string): Promise<void>;
-  /** True when this browser keeps a signed-in (not guest) session; no network. */
-  signedInLocally(): boolean;
   /** What a Realtime channel needs for `accountKey`'s session; null without one. */
   realtimeAccess(accountKey: string): Promise<RealtimeAccess | null>;
   /** Forgets this browser's session. */

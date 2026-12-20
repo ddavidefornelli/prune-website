@@ -105,16 +105,6 @@ export class AccountClient {
   }
 
   /**
-   * The signed-in account (with an email), or null for a guest or nobody.
-   * Never makes a guest.
-   */
-  async signedIn(): Promise<Account | null> {
-    if (!this.accepted) return null;
-    const account = await this.ensureAccount(false);
-    return account && !account.guest ? account : null;
-  }
-
-  /**
    * Shares a space: Personal becomes a new group space (its tasks move
    * there); a group space gives its link token. See planner_list('share').
    */
@@ -253,49 +243,6 @@ export class AccountClient {
     return this.cloud.helper<T>(account!.accountKey, request);
   }
 
-  /** Emails a sign-in code. */
-  sendCode(email: string): Promise<void> {
-    this.requireAccepted();
-    return this.cloud.sendCode(email);
-  }
-
-  /** Signs this browser in with an emailed code; false when the code is wrong. */
-  verifyCode(email: string, code: string): Promise<boolean> {
-    this.requireAccepted();
-    return this.cloud.verifyCode(email, code);
-  }
-
-  /** Where to send the browser to sign in with Google; it comes back to `redirectTo`. */
-  startGoogle(redirectTo: string): Promise<string> {
-    this.requireAccepted();
-    return this.cloud.startGoogle(redirectTo);
-  }
-
-  /**
-   * Signs in with the ID token from Google's sign-in prompt. Choosing an
-   * account there (which links prune's terms and privacy policy) accepts them.
-   */
-  async signInWithGoogleToken(idToken: string, nonce: string): Promise<void> {
-    if (!this.accept())
-      throw new CloudError("storage", MESSAGES.sessionNotSaved);
-    await this.cloud.googleIdToken(idToken, nonce);
-  }
-
-  /** True when this browser keeps a signed-in (not guest) session; no network. */
-  signedInLocally(): boolean {
-    try {
-      return this.cloud.signedInLocally();
-    } catch {
-      return false;
-    }
-  }
-
-  /** Finishes a Google sign-in this browser started; false when there was none. */
-  finishGoogle(code: string): Promise<boolean> {
-    if (!this.accepted) return Promise.resolve(false);
-    return this.cloud.finishGoogle(code);
-  }
-
   /**
    * Stores this browser's notification subscription with its account, once
    * per page load: it also tells the server prune was opened today. Only
@@ -347,12 +294,6 @@ export class AccountClient {
   async forget(): Promise<void> {
     if (this.accepted) await this.cloud.signOut().catch(() => {});
     this.account = null;
-  }
-
-  private requireAccepted(): void {
-    this.assertOpen();
-    if (!this.accepted)
-      throw new CloudError("privacy", MESSAGES.privacyRequired);
   }
 
   private assertOpen(): void {

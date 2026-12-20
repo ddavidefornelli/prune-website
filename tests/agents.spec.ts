@@ -1,4 +1,4 @@
-import { test, expect, addTask, openList, openMenu, AGENT_CLIENT, ACCOUNT_ID, GUEST_ID } from "./helpers/browser";
+import { test, expect, addTask, openList, openMenu, AGENT_CLIENT, GUEST_ID } from "./helpers/browser";
 
 type Page = import("@playwright/test").Page;
 const sheet = (page: Page) => page.getByRole("dialog", { name: "AI agents" });
@@ -74,19 +74,6 @@ test.describe("someone new", () => {
     expect(backend.agentCodes).toHaveLength(1);
   });
 
-  test("or signs in to use the list from another device", async ({ page, backend }) => {
-    await page.goto(connectUrl());
-    await page.getByRole("button", { name: "Use the list from my other device" }).click();
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-    await page.getByRole("textbox", { name: "Email" }).fill("me@example.test");
-    await page.getByRole("button", { name: "Send code" }).click();
-    await page.getByRole("textbox", { name: "Code" }).fill("123456");
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Connect Claude" })).toBeVisible();
-    await page.getByRole("button", { name: "Allow" }).click();
-    await page.waitForURL(/\/callback\?/);
-    expect(backend.agentCodes.map((c) => c.owner)).toEqual([ACCOUNT_ID]);
-  });
 });
 
 test("an app without sign-in gets a key, shown once, that can be removed", async ({ page, backend }) => {

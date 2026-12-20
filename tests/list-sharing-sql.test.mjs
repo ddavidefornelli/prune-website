@@ -77,12 +77,27 @@ test("joining adds the group space and keeps the joiner's Personal apart", async
   assert.equal(Number((await sync(db, { space })).spaces[1].people), 2);
 });
 
-test("guests cannot share or join; wrong links and other people's spaces are refused", async () => {
+test("guests share, create and join, with no sign-in", async () => {
   const db = await fixture();
   const { space, token } = await shared(db);
+  await as(db, stranger, { is_anonymous: true });
+  assert.deepEqual(await call(db, "join", { token }), { space });
+  assert.equal(typeof (await call(db, "create", { name: "Trip" })).space, "string");
+  await sync(db, { save: [task(5)] });
+  assert.equal(typeof (await call(db, "share")).token, "string");
+});
+
+test("before 20261220, guests could not share or join", async () => {
+  const db = await fixture({ until: "20261207000100_take_tasks.sql" });
+  const { token } = await shared(db);
   await as(db, friend, { is_anonymous: true });
   await assert.rejects(call(db, "share"), (error) => error.code === "PT400");
   await assert.rejects(call(db, "join", { token }), (error) => error.code === "PT400");
+});
+
+test("wrong links and other people's spaces are refused", async () => {
+  const db = await fixture();
+  const { space } = await shared(db);
   await as(db, friend);
   await assert.rejects(call(db, "join", { token: "0".repeat(32) }), (error) => error.code === "PT404");
   await assert.rejects(call(db, "join", {}), (error) => error.code === "PT404");
@@ -238,9 +253,9 @@ test("+ makes an empty group space with its link; Personal stays as it was", asy
   // Others join it by its link, as any group space.
   await as(db, friend);
   assert.deepEqual(await call(db, "join", { token }), { space });
-  // Guests make no spaces.
+  // Guests make spaces too.
   await as(db, stranger, { is_anonymous: true });
-  await assert.rejects(call(db, "create", { name: "Mine" }), (error) => error.code === "PT400");
+  assert.match((await call(db, "create", { name: "Mine" })).token, /^[0-9a-f]{32}$/);
 });
 
 test("people in a space see each other's names and emails; nobody else does", async () => {

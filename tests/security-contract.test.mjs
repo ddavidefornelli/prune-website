@@ -53,19 +53,20 @@ test("production installs the final-artifact CSP plugin", () => {
   assert.equal(typeof plugin.configurePreviewServer, "function");
 });
 
-test("the displayed privacy version matches its gate and describes guests, Do it for me, and sign-in only for sharing", () => {
+test("the displayed privacy version matches its gate and describes guests, Do it for me, and sharing with no sign-in", () => {
   const policy = readFileSync(new URL("../PRIVACY.md", import.meta.url), "utf8");
   assert.ok(policy.includes(`Version: ${PRIVACY_POLICY_VERSION}`));
-  assert.ok(policy.includes("There is no sign-up for the list. By adding a task or a file, or connecting an AI agent, you accept these terms"));
+  assert.ok(policy.includes("There is no sign-up or sign-in. By adding a task or a file, sharing a list, opening a shared list's link, or connecting an AI agent, you accept these terms"));
   assert.ok(policy.includes("everyone in a shared space can open them"));
   assert.ok(policy.includes("A deleted file's contents are removed from storage within about an hour."));
   assert.ok(policy.includes("OpenRouter (OpenRouter, Inc., United States)"));
   assert.ok(!/Anthropic|Claude/.test(policy));
-  assert.ok(policy.includes("to share a list or join a shared space, you sign in with Google or with a six-digit code"));
+  assert.ok(policy.includes("Anyone who opens a shared space's link joins it, with no sign-in"));
+  assert.ok(!/One Tap|sign-in prompt appears/.test(policy));
   assert.ok(!/three free answers/.test(policy));
   assert.ok(!/prune does not use AI/.test(policy));
   assert.ok(policy.includes("Supabase Auth creates a guest (an anonymous user) for this browser"));
-  assert.ok(policy.includes("before your first task, file or agent key, prune sends nothing anywhere"));
+  assert.ok(policy.includes("before your first task, file, shared list or agent key, prune sends nothing anywhere"));
   assert.ok(!/Continue with Google|Email me a code|magic-link|email-and-password/.test(policy));
   assert.ok(!/start-up questions|prune:survey|prune:tasks:v1/i.test(policy));
 });

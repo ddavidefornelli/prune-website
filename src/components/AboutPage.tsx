@@ -6,7 +6,7 @@ import {
   APP_NAME,
 } from "../shared/about-page";
 
-/** prune.win/about: what prune is and why it may ask for Google sign-in. */
+/** prune.win/about: what prune is. */
 export function AboutPage() {
   document.title = "About · prune";
   return (

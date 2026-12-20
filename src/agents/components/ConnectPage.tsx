@@ -1,7 +1,6 @@
 import { Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { AccountClient } from "../../cloud/account";
 import { PrivacyPolicyButton } from "../../components/PrivacyPolicyButton";
-import { SignInForm } from "../../tasks/components/SignInForm";
 import { browserStorage } from "../../tasks/task-storage";
 import { ConnectState } from "../connect-state";
 
@@ -70,50 +69,24 @@ export function ConnectPage() {
               );
             }}
           </Match>
-          <Match when={state.step().step === "new" && state.step()}>
-            {(step) => (
-              <>
-                <h1>Connect to prune</h1>
-                <Show
-                  when={(step() as { signIn: boolean }).signIn}
-                  fallback={
-                    <>
-                      <p class="helper-note">
-                        Your AI will keep your tasks in a new list.
-                      </p>
-                      <button
-                        type="button"
-                        class="primary-button is-wide"
-                        disabled={state.busy()}
-                        onClick={() => void state.allow()}
-                      >
-                        Allow
-                      </button>
-                      <button
-                        type="button"
-                        class="text-button"
-                        onClick={() => state.showSignIn()}
-                      >
-                        Use the list from my other device
-                      </button>
-                    </>
-                  }
-                >
-                  <p class="helper-note">Sign in to use your list.</p>
-                  <SignInForm
-                    busy={state.busy()}
-                    onGoogle={() => void state.google()}
-                    onSendCode={(email) => state.sendCode(email)}
-                    onVerify={(email, code) =>
-                      void state.verifyCode(email, code)
-                    }
-                  />
-                </Show>
-                <p class="share-terms">
-                  By continuing you accept the <PrivacyPolicyButton />.
-                </p>
-              </>
-            )}
+          <Match when={state.step().step === "new"}>
+            <>
+              <h1>Connect to prune</h1>
+              <p class="helper-note">
+                Your AI will keep your tasks in a new list.
+              </p>
+              <button
+                type="button"
+                class="primary-button is-wide"
+                disabled={state.busy()}
+                onClick={() => void state.allow()}
+              >
+                Allow
+              </button>
+              <p class="share-terms">
+                By continuing you accept the <PrivacyPolicyButton />.
+              </p>
+            </>
           </Match>
           <Match when={state.step().step === "leaving"}>
             <p class="helper-status" role="status">

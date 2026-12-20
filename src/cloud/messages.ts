@@ -17,12 +17,6 @@ export const MESSAGES = {
   signOutStorage: "Could not clear this browser's session.",
   sessionNotSaved: "Could not save this browser's session.",
 
-  // Signing in
-  emailInvalid: "Enter a valid email address.",
-  codeNotSent: "Couldn't send the code. Check the address and try again.",
-  codeWrong: "That code didn't work. Check it, or send a new one.",
-  googleFailed: "Couldn't sign in with Google. Try again.",
-
   // Requests
   unreachable: "Could not reach prune.",
   incompleteResponse: "The server returned an incomplete response.",

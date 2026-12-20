@@ -29,14 +29,14 @@ src/
     messages.ts, types.ts
   tasks/
     TaskApp.tsx             The screen: header, list, Done, Undo, menu
-    components/             Add field, task row, Done, Undo bar, menu, helper and share sheets, sign-in form, answer text
+    components/             Add field, task row, Done, Undo bar, menu, helper and share sheets, answer text
     task-list.ts            TaskList
     task-storage.ts         TaskStorage, and the browser's localStorage
     list-sync.ts            ListSync: when and how changes go to planner_list
     list-state.ts           ListState: the reactive list and its actions
-    helper-state.ts         HelperState: "Do it for me", its answers and signing in
+    helper-state.ts         HelperState: "Do it for me" and its answers
     space-state.ts          SpaceState: the account's spaces (Personal and shared ones) and which is open
-    share-state.ts          ShareState: Share (sign in, name the space, copy the link) and joining through a link
+    share-state.ts          ShareState: Share (name the space, copy the link) and joining through a link
     constants.ts, types.ts
   components/               Native dialog, privacy policy, cookie banner, unsubscribe page
   agents/
@@ -83,7 +83,7 @@ tests/                      Unit, SQL (PGlite), reactivity and Playwright suites
 ## Removed
 
 - **The day planner (22 November 2026).** Today/Tomorrow and the five-task day, estimates, the focus timer and its sounds, stop reasons, Overview and month stats, the weekly AI check-in and task suggestions, streaks and the party, hints, the onboarding tour, focus time, notifications, Profile, the outbox; then its AI Edge Functions and server code (`weekly-review`, `task-suggestions`, OpenAI, posthog-node), its reminder scripts (the dashboard came back for the list), its tests and screenshots, and finally its tables and functions (see [the database](database.md)). Old browser keys are removed on the next visit (`RETIRED_STORAGE_PREFIXES`).
-- **Sign-up and sign-in (the same day).** The landing and sign-in pages, the account sheet. Everyone starts as a guest; Delete everything replaced the account actions. Google and emailed-code sign-in came back the same day, only inside "Do it for me", once a guest's free answers are used. Since 24 November 2026 sign-in is only for sharing (Share, joining a link, making a shared space).
+- **Sign-up and sign-in (the same day).** The landing and sign-in pages, the account sheet. Everyone starts as a guest; Delete everything replaced the account actions. Google and emailed-code sign-in came back the same day, only inside "Do it for me", once a guest's free answers are used. Since 24 November 2026 sign-in was only for sharing; on 20 December 2026 it went altogether (the sign-in form, Google One Tap and its CSP sources, the email-code and Google routes): guests share, join and make spaces (`20261220000100_share_without_sign_in.sql`). Accounts already signed in keep working.
 - **The Supabase SDK and the bundled PostHog SDK**, replaced by `SupabaseAuth` and a consent-time loader: the script went from 702 KB to 87 KB.
 - Earlier: the Mac app and its leftovers, the Clerk bridge, guest mode and the onboarding survey.
 

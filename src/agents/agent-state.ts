@@ -21,8 +21,8 @@ const UNAVAILABLE = "Couldn't do that right now. Try again.";
 
 /**
  * The AI agents sheet: the keys that let someone's own agents (Claude,
- * ChatGPT, Cursor…) read and change their tasks over MCP. Guests can connect
- * agents too: only sharing asks to sign in. Create it inside a Solid owner.
+ * ChatGPT, Cursor…) read and change their tasks over MCP, with this browser's
+ * guest id. Create it inside a Solid owner.
  */
 export class AgentState {
   readonly open: Accessor<boolean>;

@@ -180,8 +180,7 @@ export class CalendarState {
 
   private async fetch(): Promise<void> {
     const account = untrack(this.list.account);
-    // A guest is in no group: there is nothing elsewhere to show.
-    if (!account || account.guest) return;
+    if (!account) return;
     const week = untrack(this.week);
     const ticket = ++this.loads;
     let answer: unknown;

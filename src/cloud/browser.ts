@@ -204,36 +204,6 @@ export class BrowserCloud implements CloudTransport {
     }
   }
 
-  async sendCode(email: string): Promise<void> {
-    await this.client().sendCode(email);
-  }
-
-  async verifyCode(email: string, code: string): Promise<boolean> {
-    return this.client().verifyCode(email, code);
-  }
-
-  async startGoogle(redirectTo: string): Promise<string> {
-    return this.client().googleUrl(redirectTo);
-  }
-
-  async finishGoogle(code: string): Promise<boolean> {
-    const auth = this.client();
-    if (!auth.awaitingGoogle) return false;
-    await auth.exchange(code);
-    return true;
-  }
-
-  async googleIdToken(idToken: string, nonce: string): Promise<void> {
-    await this.client().signInWithGoogleToken(idToken, nonce);
-  }
-
-  signedInLocally(): boolean {
-    // Read straight from storage: the terms may not be accepted yet, and
-    // reading this browser's own session sends nothing anywhere.
-    return new SupabaseAuth(PublicConfig.fromEnvironment(), localStorage)
-      .signedInLocally;
-  }
-
   /** Posts as `accountKey`, once more with a fresh token if the first is refused. */
   private async post<T>(
     route: string,

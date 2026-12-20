@@ -13,8 +13,6 @@ import { SpaceState } from "./space-state.ts";
 /** Where the person is in sharing; null when its sheet is closed. */
 export type ShareFlow =
   | { step: "loading" }
-  /** Sharing and joining both need an account: `joining` when a link brought them. */
-  | { step: "sign_in"; joining: boolean; creating?: boolean }
   /** Sharing Personal: name the shared space its tasks move to. */
   | { step: "start" }
   /** The + beside Spaces: name a new, empty space. */
@@ -25,11 +23,11 @@ export type ShareFlow =
   | { step: "failed" };
 
 /**
- * Sharing, the way tldraw shares a file: sign in, copy the link, send it.
- * Sharing Personal turns what is in it into a new group space and leaves
- * Personal empty; a group space just gives its link. Whoever opens the link
- * and signs in gets that space beside their own (see planner_list 'share'
- * and 'join'). Create it inside a Solid owner.
+ * Sharing, the way tldraw shares a file: copy the link, send it. No sign-in:
+ * this browser's guest id is enough. Sharing Personal turns what is in it
+ * into a new group space and leaves Personal empty; a group space just gives
+ * its link. Whoever opens the link gets that space beside their own (see
+ * planner_list 'share' and 'join'). Create it inside a Solid owner.
  */
 export class ShareState {
   readonly flow: Accessor<ShareFlow | null>;
@@ -96,7 +94,7 @@ export class ShareState {
     );
   }
 
-  /** Opens Share from the menu: the link when signed in, else signing in first. */
+  /** Opens Share from the header: the link, or a name first for Personal. */
   async open(): Promise<void> {
     analytics.capture("share_opened");
     batch(() => {
@@ -114,6 +112,7 @@ export class ShareState {
     if (this.busy()) return;
     let made: { space: string; token: string } | null = null;
     const ok = await this.request(async () => {
+      await this.ready();
       // Whatever this device has not sent yet goes along.
       await this.list()?.flush();
       made = await this.client.shareSpace(null, name);
@@ -134,19 +133,13 @@ export class ShareState {
     this.showToken(token, false);
   }
 
-  /** The + beside Spaces: a name for a new space, after signing in if needed. */
-  async startCreate(): Promise<void> {
+  /** The + beside Spaces: a name for a new space. */
+  startCreate(): void {
     analytics.capture("space_create_opened");
     batch(() => {
       this.setError("");
-      this.setFlow({ step: "loading" });
+      this.setFlow({ step: "create" });
     });
-    const account = await this.client.signedIn().catch(() => null);
-    this.setFlow(
-      account
-        ? { step: "create" }
-        : { step: "sign_in", joining: false, creating: true },
-    );
   }
 
   /** Makes an empty group space and opens it; Share gives its link. */
@@ -154,6 +147,7 @@ export class ShareState {
     if (this.busy()) return;
     let space = "";
     const ok = await this.request(async () => {
+      await this.ready();
       space = await this.client.createSpace(name);
     });
     if (!ok) return;
@@ -255,76 +249,19 @@ export class ShareState {
     this.close();
   }
 
-  async sendCode(email: string): Promise<boolean> {
-    const address = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-      this.setError(MESSAGES.emailInvalid);
-      return false;
-    }
-    if (!this.acceptTerms()) return false;
-    return this.request(() => this.client.sendCode(address));
-  }
-
-  /** Signs in with the emailed code, then reloads as that account and carries on. */
-  async verifyCode(email: string, code: string): Promise<void> {
-    let signedIn = false;
-    const ok = await this.request(async () => {
-      signedIn = await this.client.verifyCode(
-        email.trim(),
-        code.replace(/\D/g, ""),
-      );
-    });
-    if (!ok) return;
-    if (!signedIn) {
-      this.setError(MESSAGES.codeWrong);
-      return;
-    }
-    analytics.capture("share_signed_in", { method: "email" });
-    this.saveResume();
-    window.location.reload();
-  }
-
-  /** Leaves for Google; the page that comes back finishes signing in and carries on. */
-  async google(): Promise<void> {
-    if (!this.acceptTerms()) return;
-    let url = "";
-    const ok = await this.request(async () => {
-      url = await this.client.startGoogle(`${window.location.origin}/`);
-    });
-    if (!ok) return;
-    this.saveResume();
-    window.location.assign(url);
-  }
-
-  /** On arrival: join a link that brought this tab here, or reopen Share after signing in. */
+  /** On arrival: join the link that brought this tab here. */
   private async resume(): Promise<void> {
     const token = ShareState.session((storage) =>
       storage.getItem(STORAGE_KEYS.shareJoin),
     );
-    const reopen = ShareState.session((storage) => {
-      const saved = storage.getItem(STORAGE_KEYS.shareResume);
-      storage.removeItem(STORAGE_KEYS.shareResume);
-      return saved;
-    });
     if (token) await this.join(token);
-    else if (reopen === SHARE.resumeCreate) await this.startCreate();
-    else if (reopen) await this.open();
   }
 
   private async join(token: string): Promise<void> {
     this.setFlow({ step: "loading" });
-    let account;
-    try {
-      account = await this.client.signedIn();
-    } catch {
-      account = null;
-    }
-    if (!account) {
-      this.setFlow({ step: "sign_in", joining: true });
-      return;
-    }
     let space = "";
     const ok = await this.request(async () => {
+      await this.ready();
       space = await this.client.joinSpace(token);
     }, true);
     ShareState.session((storage) => storage.removeItem(STORAGE_KEYS.shareJoin));
@@ -346,16 +283,6 @@ export class ShareState {
   }
 
   private async showLink(joined: boolean): Promise<void> {
-    let account;
-    try {
-      account = await this.client.signedIn();
-    } catch {
-      account = null;
-    }
-    if (!account) {
-      this.setFlow({ step: "sign_in", joining: false });
-      return;
-    }
     // Personal is shared by making a group space of it: ask its name first.
     const current = this.spaces.current();
     if (current === null) {
@@ -364,6 +291,7 @@ export class ShareState {
     }
     let token = "";
     const ok = await this.request(async () => {
+      await this.ready();
       token = (await this.client.shareSpace(current)).token;
     });
     if (!ok) {
@@ -382,23 +310,14 @@ export class ShareState {
     });
   }
 
-  /** Signing in from Share accepts the terms, as adding a first task does. */
-  private acceptTerms(): boolean {
-    if (this.client.accepted || this.client.accept()) return true;
-    this.setError(MESSAGES.privacyNotSaved);
-    return false;
-  }
-
-  /** A join waits in its own key; Share itself opens again after the reload. */
-  private saveResume(): void {
-    const flow = this.flow();
-    if (flow?.step === "sign_in" && !flow.joining)
-      ShareState.session((storage) =>
-        storage.setItem(
-          STORAGE_KEYS.shareResume,
-          flow.creating ? SHARE.resumeCreate : SHARE.resumeShare,
-        ),
-      );
+  /**
+   * Sharing or joining is like adding a first task: it accepts the terms and
+   * makes this browser's guest id if it has none yet.
+   */
+  private async ready(): Promise<void> {
+    if (!this.client.accepted && !this.client.accept())
+      throw new CloudError("privacy", MESSAGES.privacyNotSaved);
+    await this.client.ensureAccount(true);
   }
 
   /**

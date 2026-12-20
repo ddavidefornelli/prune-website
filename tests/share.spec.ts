@@ -1,4 +1,4 @@
-import { test, expect, addTask, openList, cloudTask, ACCOUNT_ID, GROUP_ID, TOKEN, type Backend } from "./helpers/browser";
+import { test, expect, addTask, openList, cloudTask, ACCOUNT_ID, GROUP_ID, GUEST_ID, TOKEN, type Backend } from "./helpers/browser";
 
 type Page = import("@playwright/test").Page;
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Share list" });
@@ -23,7 +23,7 @@ function theirSpace(backend: Backend, members: string[] = ["99999999-9999-4999-8
   backend.groups.push({ id: GROUP_ID, name: "Trip", token: TOKEN, owner: members[0], members: [...members], tasks: [cloudTask("Book flights")] });
 }
 
-test("a guest signs in from Share, names the space, and gets its link; Personal starts empty", async ({ page, backend, context, browserName }) => {
+test("a guest shares with no sign-in: names the space and gets its link; Personal starts empty", async ({ page, backend, context, browserName }) => {
   // WebKit has no clipboard permissions to grant, so its clipboard is not read back.
   const clipboard = browserName === "chromium";
   if (clipboard) await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -32,12 +32,8 @@ test("a guest signs in from Share, names the space, and gets its link; Personal 
   // Share is in the header, always in sight.
   await shareButton(page).click();
   await expect(sheet(page).getByRole("heading", { name: "Share", exact: true })).toBeVisible();
-  await sheet(page).getByRole("textbox", { name: "Email" }).fill("alice@example.test");
-  await sheet(page).getByRole("button", { name: "Send code" }).click();
-  await sheet(page).getByRole("textbox", { name: "Code" }).fill("123456");
-  await sheet(page).getByRole("button", { name: "Sign in" }).click();
-
-  // Back as the account: Share opens again, asking what to call the shared space.
+  // Nothing to sign in to: straight to what to call the shared space.
+  await expect(sheet(page).getByRole("textbox", { name: "Email" })).toHaveCount(0);
   await expect(sheet(page).getByText("Your tasks move to a new shared space.")).toBeVisible();
   await sheet(page).getByRole("textbox", { name: "Name" }).fill("Trip");
   await sheet(page).getByRole("button", { name: "Create link" }).click();
@@ -48,7 +44,7 @@ test("a guest signs in from Share, names the space, and gets its link; Personal 
   // Copied, or (where the browser refuses) the link shows to copy by hand.
   await expect(sheet(page).getByRole("button", { name: "Copied" }).or(sheet(page).getByRole("textbox", { name: "Link" }))).toBeVisible();
   if (clipboard) expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(LINK);
-  expect(backend.groups[0]).toMatchObject({ name: "Trip", owner: ACCOUNT_ID });
+  expect(backend.groups[0]).toMatchObject({ name: "Trip", owner: GUEST_ID });
   expect(backend.groups[0].tasks.map((task) => task.title)).toEqual(["Plan the trip"]);
   await page.keyboard.press("Escape");
 
@@ -106,16 +102,14 @@ test.describe("opening a shared space's link", () => {
 test.describe("a new visitor opening a link", () => {
   test.use({ visitor: "new" });
 
-  test("is asked to sign in, accepting the terms, then joins", async ({ page, backend }) => {
+  test("joins at once as a new guest, with no sign-in", async ({ page, backend }) => {
     theirSpace(backend);
     await page.goto(`/?join=${TOKEN}`);
-    await expect(sheet(page).getByRole("heading", { name: "Join", exact: true })).toBeVisible();
-    await sheet(page).getByRole("textbox", { name: "Email" }).fill("bob@example.test");
-    await sheet(page).getByRole("button", { name: "Send code" }).click();
-    await sheet(page).getByRole("textbox", { name: "Code" }).fill("123456");
-    await sheet(page).getByRole("button", { name: "Sign in" }).click();
     await expect(sheet(page).getByRole("textbox", { name: "Name" })).toHaveValue("Trip");
-    expect(backend.groups[0].members).toContain(ACCOUNT_ID);
+    expect(backend.guests).toHaveLength(1);
+    expect(backend.groups[0].members).toContain(backend.guests[0]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("checkbox", { name: "Book flights" })).toBeVisible();
   });
 });
 
@@ -196,17 +190,16 @@ test.describe("the + beside Spaces", () => {
 });
 
 test.describe("a guest pressing +", () => {
-  test("signs in first, then names the space", async ({ page }) => {
+  test("names the space at once and it opens", async ({ page, backend }) => {
     await openList(page);
     await addTask(page, "Plan the trip");
     await (await spacesSheet(page)).getByRole("button", { name: "New space" }).click();
-    const dialog = page.getByRole("dialog", { name: "Share list" });
-    await expect(dialog.getByRole("heading", { name: "New space" })).toBeVisible();
-    await dialog.getByRole("textbox", { name: "Email" }).fill("alice@example.test");
-    await dialog.getByRole("button", { name: "Send code" }).click();
-    await dialog.getByRole("textbox", { name: "Code" }).fill("123456");
-    await dialog.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("dialog", { name: "New space" }).getByRole("button", { name: "Create" })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "New space" });
+    await dialog.getByRole("textbox", { name: "Name" }).fill("Flat");
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator(".space-button")).toHaveText("Flat");
+    expect(backend.groups[0]).toMatchObject({ name: "Flat", owner: GUEST_ID });
   });
 });
 

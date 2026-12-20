@@ -91,14 +91,6 @@ test("the helper is called as this browser's account, made on demand", async (t)
   await f.client.helper({ action: "get", taskIds: [] });
   assert.deepEqual(f.calls.map(({ command, create, accountKey }) => [command, create ?? accountKey]), [["identity", true], ["task_helper", guest.accountKey]]);
 });
-
-test("signing in needs the terms accepted first", async (t) => {
-  const f = fixture(t, { accepted: false });
-  assert.throws(() => f.client.sendCode("a@example.test"), (error) => error.code === "privacy");
-  assert.equal(await f.client.finishGoogle("code"), false);
-  assert.deepEqual(f.calls, []);
-});
-
 test("erasing never makes a guest just to erase it, and does nothing before acceptance", async (t) => {
   const noSession = fixture(t, { answer: (command) => (command === "identity" ? null : undefined) });
   await noSession.client.eraseEverything();

@@ -14,9 +14,8 @@ import { SHARE, SPACES } from "../constants";
 import { SpaceState } from "../space-state";
 import type { ShareFlow, ShareState } from "../share-state";
 import type { Person } from "../types";
-import { SignInForm } from "./SignInForm";
 
-/** Share: sign in, copy the link. Also where a link brings the person it was sent to. */
+/** Share: copy the link. Also where a link brings the person it was sent to. */
 export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
   return (
     <Show when={props.share.flow()}>
@@ -53,14 +52,6 @@ export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
                   One moment…
                 </p>
               </Match>
-              <Match when={flow().step === "sign_in" && flow()}>
-                {(step) => (
-                  <SignIn
-                    share={props.share}
-                    flow={step() as Extract<ShareFlow, { step: "sign_in" }>}
-                  />
-                )}
-              </Match>
               <Match when={flow().step === "create"}>
                 <Create share={props.share} />
               </Match>
@@ -86,8 +77,6 @@ export function ShareSheet(props: { share: ShareState; spaces: SpaceState }) {
 /** The sheet's title; the link step's is the space's own name, editable. */
 function title(flow: ShareFlow): string | null {
   switch (flow.step) {
-    case "sign_in":
-      return flow.joining ? "Join" : flow.creating ? "New space" : "Share";
     case "create":
       return "New space";
     case "start":
@@ -95,28 +84,6 @@ function title(flow: ShareFlow): string | null {
     default:
       return null;
   }
-}
-
-function SignIn(props: {
-  share: ShareState;
-  flow: Extract<ShareFlow, { step: "sign_in" }>;
-}) {
-  return (
-    <div class="sheet-stack">
-      <Show when={props.flow.joining}>
-        <p class="helper-note">Sign in to open the shared list.</p>
-      </Show>
-      <SignInForm
-        busy={props.share.busy()}
-        onGoogle={() => void props.share.google()}
-        onSendCode={(email) => props.share.sendCode(email)}
-        onVerify={(email, code) => void props.share.verifyCode(email, code)}
-      />
-      <p class="share-terms">
-        By continuing you accept the <PrivacyPolicyButton />.
-      </p>
-    </div>
-  );
 }
 
 /** A name, then one button: making a space, or sharing Personal. */
@@ -155,6 +122,9 @@ function NameForm(props: {
       >
         {props.action}
       </button>
+      <p class="share-terms">
+        By continuing you accept the <PrivacyPolicyButton />.
+      </p>
     </form>
   );
 }

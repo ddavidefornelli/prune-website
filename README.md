@@ -12,4 +12,4 @@ prune is the easiest to-do list there is. Open it and type a task: there is noth
 
 Try it at [prune.win](https://www.prune.win).
 
-Setup, configuration, Google sign-in, deployment and testing are documented in [docs/development.md](docs/development.md).
+Setup, configuration, deployment and testing are documented in [docs/development.md](docs/development.md).

@@ -1,7 +1,5 @@
 /**
- * prune.win/about: what prune is, for people and for Google's OAuth review,
- * which needs a public home page that names the app and says what it does.
- * One source for the static HTML (served before JavaScript) and the app.
+ * prune.win/about: what prune is. One source for the static HTML (served before JavaScript) and the app.
  */
 
 export const APP_NAME = "prune";
@@ -23,10 +21,10 @@ export const ABOUT_FEATURES: readonly string[] = [
 
 export const ABOUT_SECTIONS: readonly AboutSection[] = [
   {
-    heading: "Sign in with Google",
+    heading: "No sign-in",
     paragraphs: [
-      "You only sign in to share a list, so prune knows who is in it. You can use Google or a six-digit code sent by email.",
-      "From your Google account prune receives only your name, email address and profile picture, to show who each shared task belongs to. It does not read your Gmail, Drive, Calendar or contacts, and it does not sell your data.",
+      "There is nothing to sign in to. The first time you add a task, this browser gets an anonymous id, and your list, shared lists and AI agents use it.",
+      "Clearing this browser's data removes that id. Lists you shared stay with the people you shared them with.",
     ],
   },
 ];

@@ -36,8 +36,8 @@ import { ListMotion } from "../shared/list-motion";
 const PERSONAL = "personal";
 
 /**
- * prune: a list, open at once, nothing to sign up for. Signed in, it has
- * spaces, the way tldraw has files: Personal, and the shared ones.
+ * prune: a list, open at once, nothing to sign in to. It has spaces, the
+ * way tldraw has files: Personal, and the shared ones.
  */
 export function TaskApp() {
   const storage = browserStorage();

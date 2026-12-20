@@ -53,8 +53,6 @@ The browser calls exactly these paths (`SUPABASE_ROUTES`; the CSP allows nothing
 ```text
 /auth/v1/signup                a new guest (anonymous sign-up)
 /auth/v1/user, /token, /logout checking, refreshing and forgetting the session
-/auth/v1/otp, /verify          signing in with an emailed six-digit code
-/auth/v1/authorize             Google sign-in (a page load; /token?grant_type=pkce finishes it)
 /rest/v1/rpc/planner_list      the list: 'sync', and 'erase' for Delete everything
 /rest/v1/rpc/planner_call      'delete_account', for accounts from before guests
 /functions/v1/email-unsubscribe
@@ -70,23 +68,27 @@ The shared backend's base schema came from `../pro/supabase`; this repository's 
 2. Apply `20261124000100_task_list.sql`, then `20261124000200_comeback_reminders_only.sql` (SQL editor, or `supabase db push` from the linked project).
 3. Deploy this website. Until steps 1 and 2 are done, the list still works in each browser; it just doesn't reach the cloud, and nothing says so.
 
+### Deploy sharing without sign-in
+
+There is no sign-in: Share goes straight to the link, a link joins at once, and the + beside Spaces names a new space, all as this browser's guest. Accounts already signed in keep working.
+
+1. Apply `20261220000100_share_without_sign_in.sql` (it only drops `planner_list`'s guest check for share, join and create).
+2. Deploy this website. The other order shows guests "Something went wrong" on Share until the migration is in.
+3. Optional: the Email and Google providers under **Authentication → Sign In / Providers** are no longer used by the site. Signed-in accounts keep refreshing their sessions either way; turning the providers off only stops new sign-ins made outside the site.
+
 ### Deploy "Do it for me"
 
-Open tasks are sorted quietly (`classify`) as they are added; a task that fits (something to write, a list, a plan, research) shows **Do it for me** while it is being edited. Tapping it asks up to three this-or-that questions (`choices`), then `start` saves a working run and returns at once while the model writes the answer in the background (`EdgeRuntime.waitUntil`); the browser checks back every 3 seconds (`get`). The answer shows under its task; its sheet offers changes (`refine`, five at most), Copy, Keep and Discard. Guests use it without signing in; signing in is only for sharing. Code: `server/helper/` (endpoint and model calls), `src/tasks/helper-state.ts`, `src/tasks/components/HelperSheet.tsx`; limits in `src/shared/helper-contract.ts` and `planner_helper_claim`.
+Open tasks are sorted quietly (`classify`) as they are added; a task that fits (something to write, a list, a plan, research) shows **Do it for me** while it is being edited. Tapping it asks up to three this-or-that questions (`choices`), then `start` saves a working run and returns at once while the model writes the answer in the background (`EdgeRuntime.waitUntil`); the browser checks back every 3 seconds (`get`). The answer shows under its task; its sheet offers changes (`refine`, five at most), Copy, Keep and Discard. Nobody signs in. Code: `server/helper/` (endpoint and model calls), `src/tasks/helper-state.ts`, `src/tasks/components/HelperSheet.tsx`; limits in `src/shared/helper-contract.ts` and `planner_helper_claim`.
 
-1. In the Supabase dashboard, **Authentication**:
-   - **Sign In / Providers → Email**: on, with **Confirm email** on. In **Emails → Magic Link**, the template must show the code: `{{ .Token }}` (prune asks for the six digits, not a link).
-   - **Sign In / Providers → Google**: on, with the Google Cloud OAuth client. Google's authorised redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`.
-   - **URL Configuration → Redirect URLs**: add `https://www.prune.win/` (and any preview origin you test from). Google sign-in comes back to the site's root.
-2. Apply `20261126000100_task_helper.sql`.
-3. Create an OpenRouter API key (openrouter.ai → Keys) with a monthly credit limit, and in OpenRouter's privacy settings allow only providers that do not train on prompts. `npx supabase secrets set HELPER_API_KEY=…` (`ALLOWED_ORIGINS` is shared with the unsubscribe function), then `npx supabase functions deploy task-helper` (`supabase/config.toml` turns JWT verification off: it checks each caller's token itself, and CORS preflights carry none).
-4. Deploy this website. Before step 3, tasks get no button (sorting fails quietly) and Delete everything fails, so deploy the function first.
+1. Apply `20261126000100_task_helper.sql`.
+2. Create an OpenRouter API key (openrouter.ai → Keys) with a monthly credit limit, and in OpenRouter's privacy settings allow only providers that do not train on prompts. `npx supabase secrets set HELPER_API_KEY=…` (`ALLOWED_ORIGINS` is shared with the unsubscribe function), then `npx supabase functions deploy task-helper` (`supabase/config.toml` turns JWT verification off: it checks each caller's token itself, and CORS preflights carry none).
+3. Deploy this website. Before step 2, tasks get no button (sorting fails quietly) and Delete everything fails, so deploy the function first.
 
 The model is DeepSeek V4.1 Flash through OpenRouter (`HELPER.defaultModel` and `HELPER.defaultUrl` in `server/constants.ts`). Every request carries OpenRouter provider routing that skips DeepSeek's and Moonshot's own services (China) and providers that keep prompts for training (`HELPER.openRouterProvider`). Any host with OpenAI's chat completions format works: set `HELPER_API_URL` (the full `/chat/completions` URL) and `HELPER_MODEL`, and update the privacy notice's recipients. There is no web search: answers say what to check instead of inventing prices, hours or addresses, and tasks that need live information are not offered the button. The daily 30 answers and refines and the daily 300 sorting and question calls are counted by `planner_helper_claim`.
 
 ### Deploy AI agents (MCP)
 
-Connecting is "paste one address, tap Allow". Menu → **AI agents** shows `https://www.prune.win/mcp` with a button or one step per app (Claude, ChatGPT, Cursor and VS Code deep links, the Claude Code command). The app finds prune's OAuth from the 401 (RFC 9728 → RFC 8414), registers itself (dynamic client registration), and opens `https://www.prune.win/connect`: one **Allow** (or Cancel) for a browser with a list; for a browser without one, Allow starts a guest list, or the person signs in to use theirs. The app then trades its code (PKCE S256) for a key at `/oauth/token`. A key (`prune_` + 64 hex characters) never expires until removed in the sheet; reconnecting an app replaces its key. Apps without OAuth get a key by hand ("Another app? Use a key"), sent as `Authorization: Bearer <key>`.
+Connecting is "paste one address, tap Allow". Menu → **AI agents** shows `https://www.prune.win/mcp` with a button or one step per app (Claude, ChatGPT, Cursor and VS Code deep links, the Claude Code command). The app finds prune's OAuth from the 401 (RFC 9728 → RFC 8414), registers itself (dynamic client registration), and opens `https://www.prune.win/connect`: one **Allow** (or Cancel) for a browser with a list; for a browser without one, Allow starts a guest list. The app then trades its code (PKCE S256) for a key at `/oauth/token`. A key (`prune_` + 64 hex characters) never expires until removed in the sheet; reconnecting an app replaces its key. Apps without OAuth get a key by hand ("Another app? Use a key"), sent as `Authorization: Bearer <key>`.
 
 The MCP server (stateless Streamable HTTP, JSON answers) offers `list_spaces`, `list_tasks`, `add_task`, `update_task` (title, notes, done, calendar start and length) and `delete_task`. Every call goes through `planner_list` as the key's owner, so limits, shared spaces and realtime work as in the browser. Guests can connect; no sign-in wall.
 
