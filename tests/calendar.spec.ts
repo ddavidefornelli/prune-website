@@ -136,23 +136,27 @@ test.describe("on a phone", () => {
     await expect(calendar(page).getByRole("button", { name: /^Gym, / })).toHaveCount(0);
   });
 
-  test("an empty calendar says to tap an hour; its + adds a task at the next hour", async ({ page, backend }) => {
+  test("a tap on an empty hour adds a task there; the bar has no hint and no +", async ({ page, backend }) => {
     await openList(page);
     await calendar(page).getByRole("button", { name: "Open calendar" }).tap();
     await isOpen(page);
-    await expect(calendar(page).locator(".calendar-hint")).toHaveText("Tap an hour", { useInnerText: true });
-    await calendar(page).getByRole("button", { name: "New task in the calendar" }).tap();
-    const expected = todayAt(Math.min(23, new Date().getHours() + 1));
+    await expect(calendar(page).getByRole("button", { name: "New task in the calendar" })).toHaveCount(0);
+    await expect(calendar(page).getByText(/Tap an hour/)).toHaveCount(0);
+    await expect.poll(() => hours(page).evaluate((el) => el.clientHeight > 100)).toBe(true);
+    const hour = Math.min(23, new Date().getHours() + 1);
+    await page.locator(".calendar-scroll").evaluate((el, h) => (el.scrollTop = Math.max(0, h - 1) * (el.scrollHeight / 24)), hour);
+    const point = await hourPoint(page, hour);
+    await page.touchscreen.tap(point.x, point.y);
     const field = page.getByRole("dialog").getByRole("textbox", { name: "New task" });
     await expect(field).toBeFocused();
     await field.fill("Call the dentist");
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(calendar(page).getByRole("button", { name: /^Call the dentist, / })).toBeVisible();
-    await expect(calendar(page).locator(".calendar-hint")).toHaveText("");
     await synced(page);
-    expect(backend.tasks.map((task) => [task.title, task.startAt])).toEqual([["Call the dentist", expected]]);
+    expect(backend.tasks.map((task) => [task.title, task.startAt])).toEqual([["Call the dentist", todayAt(hour)]]);
   });
+
 });
 
 test.describe("on a phone, by touch", () => {

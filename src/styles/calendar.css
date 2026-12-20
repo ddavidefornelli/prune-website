@@ -4,7 +4,7 @@
    their columns on laptops. */
 .calendar {
   --rail: 44px;
-  --hour-height: 44px;
+  --hour-height: 52px;
   --calendar-open: min(50dvh, 30rem);
   margin: 8px -8px 16px;
   border-radius: var(--radius);
@@ -111,10 +111,12 @@
   flex-direction: column;
   height: 0;
   overflow: hidden;
-  transition: height 0.38s var(--ease);
+  /* Closing is slower than opening, so it never snaps shut under a drop. */
+  transition: height 0.55s var(--ease);
 }
 .calendar.is-open .calendar-body {
   height: var(--calendar-open);
+  transition-duration: 0.4s;
 }
 .calendar-bar {
   display: flex;
@@ -150,28 +152,6 @@
   font-size: var(--text-small);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.calendar-hint {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-small);
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.calendar-hint-more {
-  display: none;
-}
-@media (min-width: 600px) {
-  .calendar-hint-more {
-    display: inline;
-  }
-}
-.calendar-add {
-  color: var(--ink);
 }
 .calendar-scroll {
   flex: 1;
@@ -382,7 +362,11 @@
   color: var(--ink);
   font-weight: 600;
   pointer-events: none;
-  animation: calendar-land 0.18s var(--ease);
+  animation: calendar-land 0.22s var(--ease);
+  /* Glides from hour to hour instead of jumping. */
+  transition:
+    top 0.16s var(--ease),
+    height 0.16s var(--ease);
 }
 .calendar-drop-title {
   overflow: hidden;
@@ -680,6 +664,7 @@ html.is-dragging * {
 @media (prefers-reduced-motion: reduce) {
   .calendar-body,
   .calendar-toggle svg,
+  .calendar-drop,
   .drag-ghost {
     transition: none;
   }

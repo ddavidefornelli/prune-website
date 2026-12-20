@@ -10,15 +10,20 @@ export const CALENDAR = {
   /** Where the hours open when the week is not this one. */
   firstHour: 8,
   /** Mouse: a press becomes a drag once it moves this far (px). */
-  dragDistance: 6,
+  dragDistance: 8,
   /** Touch: hold this long to pick a task up, without moving more than `touchSlop`. */
-  holdMs: 280,
+  holdMs: 380,
   touchSlop: 10,
   /** Hovering a day in the strip while dragging opens that day (phones). */
-  dayHoverMs: 350,
-  /** How close to the hours' top or bottom edge scrolls them, and how fast (px a frame). */
-  edgePx: 36,
-  edgeSpeed: 9,
+  dayHoverMs: 600,
+  /**
+   * Near the hours' top or bottom edge they scroll: only after resting there
+   * `edgeDelayMs`, slowly at first, up to `edgeSpeed` px a second at the very
+   * edge (by time, not frames: a 120 Hz screen scrolls no faster).
+   */
+  edgePx: 56,
+  edgeSpeed: 260,
+  edgeDelayMs: 300,
   /** Other spaces' plans are read again this long after the list changes… */
   reloadAfterChangeMs: 1500,
   /** …and this often while the page is in sight. */
@@ -26,5 +31,5 @@ export const CALENDAR = {
   /** The dragged task keeps this far from the screen's sides (px). */
   ghostMargin: 8,
   /** After a drop, the calendar stays open this long so the task is seen landing. */
-  landedMs: 700,
+  landedMs: 1200,
 } as const;

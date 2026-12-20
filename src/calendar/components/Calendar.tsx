@@ -47,6 +47,11 @@ export function Calendar(props: {
   let strip!: HTMLDivElement;
   let scroller!: HTMLDivElement;
   let columns!: HTMLDivElement;
+  /** When the dragged task reached an edge of the hours (0: not at one). */
+  let edgeSince = 0;
+  /** The last edge-scroll frame, and the hours' exact scroll (sub-pixel steps add up). */
+  let edgeFrame = 0;
+  let edgeTop = 0;
 
   const shown = createMemo(() =>
     calendar().wide()
@@ -183,14 +188,37 @@ export function Calendar(props: {
       },
       scrollEdge: (x, y) => {
         const box = scroller.getBoundingClientRect();
-        if (box.height < 24 || x < box.left || x > box.right) return;
-        if (y < box.top + CALENDAR.edgePx && y > box.top - CALENDAR.edgePx)
-          scroller.scrollTop -= CALENDAR.edgeSpeed;
-        else if (
-          y > box.bottom - CALENDAR.edgePx &&
-          y < box.bottom + CALENDAR.edgePx
-        )
-          scroller.scrollTop += CALENDAR.edgeSpeed;
+        const { edgePx, edgeSpeed, edgeDelayMs } = CALENDAR;
+        // How far into an edge, -1 (the very top) to 1 (the very bottom).
+        let depth = 0;
+        if (box.height >= 24 && x >= box.left && x <= box.right) {
+          if (y < box.top + edgePx && y > box.top - edgePx)
+            depth = -Math.min(1, (box.top + edgePx - y) / edgePx);
+          else if (y > box.bottom - edgePx && y < box.bottom + edgePx)
+            depth = Math.min(1, (y - (box.bottom - edgePx)) / edgePx);
+        }
+        if (depth === 0) {
+          edgeSince = 0;
+          return;
+        }
+        const now = performance.now();
+        if (!edgeSince) {
+          edgeSince = now;
+          edgeFrame = now;
+        }
+        // Scrolled some other way meanwhile (a wheel): go on from there.
+        if (Math.abs(scroller.scrollTop - edgeTop) > 1)
+          edgeTop = scroller.scrollTop;
+        const seconds = Math.min(0.05, (now - edgeFrame) / 1000);
+        edgeFrame = now;
+        if (now - edgeSince < edgeDelayMs) return;
+        // Gentle near the zone's start, faster only right at the edge.
+        edgeTop += Math.sign(depth) * depth * depth * edgeSpeed * seconds;
+        edgeTop = Math.max(
+          0,
+          Math.min(scroller.scrollHeight - scroller.clientHeight, edgeTop),
+        );
+        scroller.scrollTop = edgeTop;
       },
       dayAt: (x, y) => {
         const box = strip.getBoundingClientRect();
@@ -217,24 +245,6 @@ export function Calendar(props: {
   /** A day of the week shown that is over: nothing can be planned on it. */
   const past = (day: number) =>
     calendar().week().at(day, 24) <= DayEnd.start(now());
-
-  /** The + in the bar: a new task at the next hour today, or the morning of the day shown. */
-  function addAtNextHour(): void {
-    const shownDay = calendar().wide()
-      ? Math.max(0, today())
-      : calendar().day();
-    // A day already gone plans today instead.
-    if (past(shownDay)) calendar().showToday();
-    const day = past(shownDay) ? today() : shownDay;
-    const hour =
-      day === today()
-        ? Math.min(23, new Date().getHours() + 1)
-        : CALENDAR.firstHour;
-    setSheet({ kind: "plan", start: calendar().week().at(day, hour) });
-  }
-
-  /** Nothing planned in the days shown: say how to plan. */
-  const empty = () => shown().every((day) => days()[day].length === 0);
 
   /** Up to three dots under a day in the strip, one per planned task. */
   const dots = (day: number) =>
@@ -322,21 +332,6 @@ export function Calendar(props: {
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 6l6 6-6 6" />
-            </svg>
-          </button>
-          <p class="calendar-hint" aria-hidden={!empty()}>
-            <Show when={empty()}>
-              Tap an hour<span class="calendar-hint-more"> to add a task</span>
-            </Show>
-          </p>
-          <button
-            type="button"
-            class="calendar-step calendar-add"
-            aria-label="New task in the calendar"
-            onClick={addAtNextHour}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
         </div>
